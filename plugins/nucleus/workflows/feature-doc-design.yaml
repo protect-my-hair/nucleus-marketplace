@@ -1,0 +1,145 @@
+id: feature-doc-design
+version: v1
+description: >
+  声明特性文档与设计待评审写入阶段的 artifact graph。该文件是 contract-only workflow，
+  不实现 workflow runner，也不声明宿主命令可调度业务 Skill。
+requiredMode:
+  - pms-driven
+  - standalone-assistant
+requiredInputs:
+  - workflowRunId
+  - workspace.repoRoot
+  - mode
+  - primaryFeatureOrMappingCandidate
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: true
+  - id: feature-input-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/feature-input-evidence.json
+    required: true
+  - id: mapping-candidate-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/mapping-candidate-evidence.json
+    required: false
+  - id: feature-doc
+    kind: feature-doc
+    path: docs/features/**/feature.md
+    required: true
+    reviewRequired: true
+  - id: feature-design-doc
+    kind: feature-design-doc
+    path: docs/features/**/design/*.md
+    required: false
+    reviewRequired: true
+  - id: feature-doc-design-write-manifest
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/feature-doc-design-write-manifest.json
+    required: true
+  - id: feature-doc-design-write-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/feature-doc-design-write-gate.json
+    required: true
+  - id: feature-doc-design-review-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/feature-doc-design-review-gate.json
+    required: true
+  - id: blockers
+    kind: blockers
+    path: .nucleus/runs/<workflowRunId>/blockers.json
+    required: false
+  - id: result-package
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+steps:
+  - id: context-validation
+    skill: nucleus-context-validate
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/context-validation-gate.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context]
+    writes: []
+  - id: feature-input-resolve
+    skill: feature-doc-design
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/feature-input-evidence.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context, primaryFeatureOrMappingCandidate]
+    writes: [feature-input-evidence, mapping-candidate-evidence]
+  - id: design-doc-write
+    skill: feature-doc-design
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: false
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/feature-doc-design-write-manifest.json
+      blocking: false
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [feature-input-evidence, mapping-candidate-evidence]
+    writes: [feature-doc, feature-design-doc, feature-doc-design-write-manifest, feature-doc-design-write-gate]
+  - id: human-review-required
+    skill: feature-doc-design
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/feature-doc-design-review-gate.json
+      blocking: false
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [feature-doc, feature-design-doc, feature-doc-design-write-manifest, feature-doc-design-write-gate]
+    writes: [feature-doc-design-review-gate, blockers]
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/result.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [feature-doc-design-write-gate, feature-doc-design-review-gate, blockers]
+    writes: [result-package]
+manualApprovalPoints:
+  - id: feature-doc-design-review
+    afterStep: design-doc-write
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: feature-design
+      reviewId: feature-doc-design
+      reviewedArtifacts: [feature-doc, feature-design-doc, feature-doc-design-write-manifest, feature-input-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/feature-doc-design/multi-review-report.json

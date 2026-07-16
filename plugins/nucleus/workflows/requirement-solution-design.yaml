@@ -1,0 +1,189 @@
+id: requirement-solution-design
+version: v1
+description: >
+  声明接纳后需求方案设计的 artifact graph。该 workflow 只在需求已接纳或条件接纳之后运行，
+  先生成方案思路候选并等待选择，再基于已选思路生成需求实现方案并等待评审；
+  不重新判断是否接纳，不做需求分解，不生成开发计划，不写源码、测试、提交、推送或 PR。
+requiredMode:
+  - pms-driven
+  - standalone-assistant
+requiredInputs:
+  - workflowRunId
+  - workspace.repoRoot
+  - mode
+  - acceptedRequirementAnalysisOrPrd
+  - acceptanceState
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: true
+  - id: accepted-requirement-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-solution-design/accepted-requirement-evidence.json
+    required: true
+  - id: product-context-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-solution-design/product-context-evidence.json
+    required: true
+  - id: solution-candidates-json
+    kind: requirement-solution-candidate
+    path: .nucleus/runs/<workflowRunId>/requirement-solution-design/solution-candidates.json
+    required: true
+  - id: solution-candidates-md
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-solution-design/solution-candidates.md
+    required: true
+  - id: architecture-impact-candidate
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-solution-design/architecture-impact-candidate.md
+    required: true
+  - id: review-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/requirement-solution-design/solution-option-review-gate.json
+    required: true
+  - id: human-selection-reply
+    kind: human-approval
+    path: .nucleus/runs/<workflowRunId>/requirement-solution-design/human-selection-reply.md
+    required: false
+  - id: selected-approach-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-solution-design/selected-approach-evidence.json
+    required: false
+  - id: implementation-solution-candidate
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-solution-design/implementation-solution-candidate.md
+    required: false
+  - id: implementation-solution-review-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/requirement-solution-design/implementation-solution-review-gate.json
+    required: false
+  - id: blockers
+    kind: blockers
+    path: .nucleus/runs/<workflowRunId>/requirement-solution-design/blockers.json
+    required: false
+  - id: summary
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/summary.md
+    required: true
+  - id: result-package
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+steps:
+  - id: context-validation
+    skill: nucleus-context-validate
+    gate: blocking
+    commandPolicy: &readonlyPolicy
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-solution-design/context-validation-gate.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, create-pr, merge, release, rm -rf]
+    reads: [context]
+    writes: []
+  - id: accepted-requirement-read
+    skill: requirement-solution-design
+    gate: blocking
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-solution-design/accepted-requirement-evidence.json
+    reads: [context, acceptedRequirementAnalysisOrPrd]
+    writes: [accepted-requirement-evidence]
+  - id: product-context-read
+    skill: requirement-solution-design
+    gate: blocking
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-solution-design/product-context-evidence.json
+    reads: [context, accepted-requirement-evidence]
+    writes: [product-context-evidence]
+  - id: solution-candidate-build
+    skill: requirement-solution-design
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-solution-design/solution-candidates.json
+    reads: [accepted-requirement-evidence, product-context-evidence]
+    writes: [solution-candidates-json, solution-candidates-md, architecture-impact-candidate]
+  - id: solution-option-review-required
+    skill: requirement-solution-design
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-solution-design/solution-option-review-gate.json
+    reads: [solution-candidates-json, solution-candidates-md, architecture-impact-candidate]
+    writes: [review-gate, blockers]
+  - id: selected-approach-read
+    skill: requirement-solution-design
+    gate: blocking
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-solution-design/selected-approach-evidence.json
+    reads: [context, review-gate, solution-candidates-json, human-selection-reply]
+    writes: [selected-approach-evidence]
+  - id: implementation-solution-build
+    skill: requirement-solution-design
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-solution-design/implementation-solution-candidate.md
+    reads: [accepted-requirement-evidence, product-context-evidence, selected-approach-evidence]
+    writes: [implementation-solution-candidate]
+  - id: implementation-solution-review-required
+    skill: requirement-solution-design
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-solution-design/implementation-solution-review-gate.json
+    reads: [implementation-solution-candidate, selected-approach-evidence]
+    writes: [implementation-solution-review-gate, blockers]
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/result.json
+    reads: [review-gate, implementation-solution-review-gate, blockers]
+    writes: [result-package, summary]
+manualApprovalPoints:
+  - id: requirement-solution-review
+    afterStep: solution-candidate-build
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: solution-design
+      reviewId: requirement-solution
+      reviewedArtifacts: [solution-candidates-json, solution-candidates-md, architecture-impact-candidate]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/requirement-solution/multi-review-report.json
+  - id: selected-approach-confirmation
+    afterStep: solution-option-review-required
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: solution-design
+      reviewId: selected-approach
+      reviewedArtifacts: [solution-candidates-json, solution-candidates-md, architecture-impact-candidate, review-gate, human-selection-reply]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/selected-approach/multi-review-report.json
+  - id: implementation-solution-review
+    afterStep: implementation-solution-build
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: solution-design
+      reviewId: implementation-solution
+      reviewedArtifacts: [implementation-solution-candidate, selected-approach-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/implementation-solution/multi-review-report.json

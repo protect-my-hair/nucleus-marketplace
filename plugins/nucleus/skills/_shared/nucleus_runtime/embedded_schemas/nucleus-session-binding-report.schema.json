@@ -1,0 +1,307 @@
+﻿{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-session-binding-report.schema.json",
+  "title": "Nucleus Session Binding Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "mode",
+    "provider",
+    "bindingStatus",
+    "sessionBinding",
+    "healthEvidence",
+    "qualityGate",
+    "blockers",
+    "warnings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "nucleus.session-binding-report.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "pms-driven",
+        "local-manual",
+        "standalone-assistant"
+      ]
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "codex",
+        "claude-code",
+        "unknown"
+      ]
+    },
+    "bindingStatus": {
+      "type": "string",
+      "enum": [
+        "bound",
+        "partial",
+        "unknown",
+        "unavailable"
+      ]
+    },
+    "sessionBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "nativeSessionId",
+        "nativeSessionKind",
+        "nativeVersion",
+        "nativeSessionIdSource",
+        "nativeSessionIdEvidenceLevel",
+        "transcriptPath",
+        "transcriptPathSource",
+        "transcriptSha256",
+        "eventFormatVersion",
+        "workflowStep",
+        "isCompleted",
+        "frozenAt"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": [
+            "codex",
+            "claude-code",
+            "unknown"
+          ]
+        },
+        "nativeSessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nativeSessionKind": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nativeVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nativeSessionIdSource": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nativeSessionIdEvidenceLevel": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "explicit",
+            "event",
+            "local-verified-env-candidate",
+            "unavailable",
+            "unknown",
+            null
+          ]
+        },
+        "transcriptPath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "transcriptPathSource": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "explicit-metadata",
+            "codex-json-event",
+            "claude-hook-json",
+            "pms-connector",
+            "cli-argument",
+            "unavailable",
+            null
+          ]
+        },
+        "transcriptSha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "eventFormatVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "workflowStep": {
+          "type": "string"
+        },
+        "isCompleted": {
+          "type": "boolean"
+        },
+        "frozenAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "healthEvidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "name",
+          "source",
+          "value"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "env-presence",
+              "env-hash",
+              "host-event",
+              "explicit-metadata",
+              "policy",
+              "gap",
+              "freeze"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "string",
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "qualityGate": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "name",
+        "status",
+        "command",
+        "reportPath",
+        "summary",
+        "blocking",
+        "critical",
+        "approvalFactId"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "const": "session-binding-gate"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "passed",
+            "blocked"
+          ]
+        },
+        "command": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reportPath": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "blocking": {
+          "type": "boolean"
+        },
+        "critical": {
+          "type": "boolean"
+        },
+        "approvalFactId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "severity",
+          "message",
+          "impact",
+          "evidence",
+          "recovery",
+          "ownerRole"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "impact": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "recovery": {
+            "type": "string"
+          },
+          "ownerRole": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-delivery-closure-candidate.schema.json",
+  "title": "Nucleus Delivery Closure Candidate",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "candidateOnly",
+    "reviewRequired",
+    "sourceContextPath",
+    "priorResultPath",
+    "closureStatus",
+    "featureAttribution",
+    "defectAttribution",
+    "evidenceChecklist",
+    "missingEvidenceBlockers",
+    "prMrDescriptionDraftPath",
+    "reviewChecklist",
+    "nonFacts"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "nucleus.delivery-closure-candidate.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "candidateOnly": {
+      "type": "boolean",
+      "const": true
+    },
+    "reviewRequired": {
+      "type": "boolean",
+      "const": true
+    },
+    "sourceContextPath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/context/[^/]+\\.json$"
+    },
+    "priorResultPath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/runs/[^/]+(/[^/]+)*\\.json$"
+    },
+    "closureStatus": {
+      "type": "string",
+      "enum": [
+        "NEEDS_HUMAN_REVIEW",
+        "FAILED_BLOCKED"
+      ]
+    },
+    "featureAttribution": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "path",
+          "featurePath"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "featurePath": {
+            "type": "string",
+            "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/feature\\.md$"
+          }
+        }
+      }
+    },
+    "defectAttribution": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "path",
+          "defectId"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "defectId": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "evidenceChecklist": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "kind",
+          "path",
+          "status"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "missing",
+              "blocked"
+            ]
+          }
+        }
+      }
+    },
+    "missingEvidenceBlockers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "message",
+          "evidence"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "prMrDescriptionDraftPath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/runs/[^/]+(/[^/]+)*/pr-mr-description-draft\\.md$"
+    },
+    "reviewChecklist": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "nonFacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

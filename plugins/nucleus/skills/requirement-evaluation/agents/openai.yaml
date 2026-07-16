@@ -1,0 +1,23 @@
+id: requirement-evaluation
+name: 需求评估
+description: 基于已澄清需求做满足度、gap、满足路径、轻量实现口径和工作量评估。
+implicitInvocation:
+  - 需求评估
+  - 满足度
+  - 满足度分析
+  - gap 分析
+  - 工作量评估
+  - 接纳成本
+  - 轻量实现口径
+toolDependencies: []
+runtime:
+  entrypoint: null
+  commands: []
+outputs:
+  - evaluation.satisfaction
+  - evaluation.gaps
+  - evaluation.fulfillmentPath
+  - evaluation.lightweightTechnicalPath
+  - evaluation.workload
+  - evaluation.risks
+  - evaluation.confidence

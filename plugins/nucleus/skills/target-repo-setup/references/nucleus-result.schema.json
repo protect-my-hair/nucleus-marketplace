@@ -1,0 +1,465 @@
+﻿{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-result.schema.json",
+  "title": "Nucleus Result Package",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "contextPath",
+    "status",
+    "errorPolicy",
+    "startedAt",
+    "finishedAt",
+    "workflow",
+    "workspace",
+    "sessionBinding",
+    "changedFiles",
+    "featureChanges",
+    "requirementArtifactsRead",
+    "requirementArtifactsWritten",
+    "defectArtifacts",
+    "testReports",
+    "qualityGates",
+    "humanApprovalFacts",
+    "commits",
+    "pullRequest",
+    "humanReview",
+    "blockers",
+    "runState",
+    "summaryForPms",
+    "nextActions"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "nucleus.result.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "oneOf": [
+        {
+          "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+        },
+        {
+          "pattern": "^(s|ra|rd|fd|tge|dr|dc|x)-noid-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+        }
+      ]
+    },
+    "contextPath": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "SUCCEEDED",
+        "NEEDS_HUMAN_REVIEW",
+        "FAILED_BLOCKED",
+        "CANCELLED"
+      ]
+    },
+    "errorPolicy": {
+      "type": "string",
+      "const": "ALERT_AND_BLOCK"
+    },
+    "startedAt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "finishedAt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "workflowId",
+        "workflowStep"
+      ],
+      "properties": {
+        "workflowId": {
+          "type": "string"
+        },
+        "workflowStep": {
+          "type": "string"
+        },
+        "pmsState": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "workspace": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "projectRoot"
+      ],
+      "properties": {
+        "projectRoot": {
+          "type": "string"
+        },
+        "worktreeRoot": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "baseBranch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "sessionBinding": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "provider",
+        "workflowStep",
+        "isCompleted"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "nativeSessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nativeVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "transcriptPath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "transcriptSha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "eventFormatVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "workflowStep": {
+          "type": "string"
+        },
+        "isCompleted": {
+          "type": "boolean"
+        }
+      }
+    },
+    "changedFiles": {
+      "type": "array"
+    },
+    "featureChanges": {
+      "type": "array"
+    },
+    "requirementArtifactsRead": {
+      "type": "array"
+    },
+    "requirementArtifactsWritten": {
+      "type": "array"
+    },
+    "defectArtifacts": {
+      "type": "array"
+    },
+    "testReports": {
+      "type": "array"
+    },
+    "qualityGates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "name",
+          "status",
+          "command",
+          "reportPath",
+          "summary",
+          "blocking",
+          "critical",
+          "approvalFactId"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "blocked",
+              "skipped-with-human-approval",
+              "pending"
+            ]
+          },
+          "command": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reportPath": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "blocking": {
+            "type": "boolean"
+          },
+          "critical": {
+            "type": "boolean"
+          },
+          "approvalFactId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(?!.*(summary\\.md|result\\.json|(^|/)[^/]*candidate[^/]*\\.(json|md)|multi-review-report\\.json|review-report\\.json)).*$"
+          }
+        }
+      }
+    },
+    "humanApprovalFacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id",
+          "factType",
+          "approver",
+          "role",
+          "approvedAt",
+          "reason",
+          "evidencePath",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "factType": {
+            "type": "string",
+            "enum": [
+              "human-review",
+              "human-approval",
+              "human-confirmation"
+            ]
+          },
+          "approver": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "approvedAt": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidencePath": {
+            "type": "string",
+            "pattern": "^(?!.*(summary\\.md|result\\.json|(^|/)[^/]*candidate[^/]*\\.(json|md)|multi-review-report\\.json|review-report\\.json)).+$"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "commits": {
+      "type": "array"
+    },
+    "pullRequest": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "humanReview": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "required",
+        "reviewType",
+        "reviewerRoles",
+        "reason"
+      ],
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "reviewType": {
+          "type": "string"
+        },
+        "reviewerRoles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "severity",
+          "message",
+          "impact",
+          "evidence",
+          "recovery",
+          "ownerRole"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "impact": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "recovery": {
+            "type": "string"
+          },
+          "ownerRole": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "runState": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "currentStep",
+        "artifactStatus",
+        "blockedHistory",
+        "resumePolicy",
+        "resultPath",
+        "previousRunRefs"
+      ],
+      "properties": {
+        "currentStep": {
+          "type": "string"
+        },
+        "artifactStatus": {
+          "type": "object"
+        },
+        "blockedHistory": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "resumePolicy": {
+          "type": "string"
+        },
+        "resultPath": {
+          "type": "string"
+        },
+        "previousRunRefs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "summaryForPms": {
+      "type": "string"
+    },
+    "nextActions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "workflowRunId": {
+            "pattern": "^(s|ra|rd|fd|tge|dr|dc|x)-noid-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+          }
+        },
+        "required": [
+          "workflowRunId"
+        ]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "const": "FAILED_BLOCKED"
+          },
+          "contextPath": {
+            "type": "null"
+          },
+          "runState": {
+            "properties": {
+              "resumePolicy": {
+                "const": "not-resumable-local-diagnostic"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

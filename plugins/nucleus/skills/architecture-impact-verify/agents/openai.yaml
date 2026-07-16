@@ -1,0 +1,3 @@
+﻿name: architecture-impact-verify
+description: Nucleus V2 packaged Skill for candidate-only architecture impact verification.
+entrypoint: skills/architecture-impact-verify/SKILL.md

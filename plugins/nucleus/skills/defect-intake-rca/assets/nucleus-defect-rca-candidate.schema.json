@@ -1,0 +1,392 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-defect-rca-candidate.schema.json",
+  "title": "Nucleus Defect RCA Candidate",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "candidateOnly",
+    "reviewRequired",
+    "sourceContextPath",
+    "candidatePath",
+    "defectId",
+    "stage",
+    "featurePath",
+    "sourceDefectContextArtifacts",
+    "intakeQuality",
+    "rcaHypotheses",
+    "evidenceGaps",
+    "reviewChecklist",
+    "sessionBinding",
+    "nonFacts"
+  ],
+  "$defs": {
+    "safeDefectArtifactPath": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))(?!\\.autocode(/|$))(?!\\.claude/notepads(/|$))(?!docs/bugfix(/|$))(docs/requirement/[^\\s]+/defects/[^\\s]+|\\.nucleus/runs/[^/]+/defects/[^\\s]+|\\.nucleus/tests/[^\\s]+)$"
+    },
+    "evidenceType": {
+      "type": "string",
+      "enum": [
+        "reproduction",
+        "log",
+        "failing-test",
+        "failed-test-report",
+        "screenshot",
+        "environment",
+        "historical-session",
+        "other"
+      ]
+    },
+    "evidenceRef": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "artifactPath",
+        "excerpt",
+        "evidenceType"
+      ],
+      "properties": {
+        "artifactPath": {
+          "$ref": "#/$defs/safeDefectArtifactPath"
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidenceType": {
+          "$ref": "#/$defs/evidenceType"
+        }
+      }
+    }
+  },
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "nucleus.defect-rca-candidate.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "candidateOnly": {
+      "type": "boolean",
+      "const": true
+    },
+    "reviewRequired": {
+      "type": "boolean",
+      "const": true
+    },
+    "sourceContextPath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/context/[^/]+\\.json$"
+    },
+    "candidatePath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/runs/[^/]+/defects/rca-candidate\\.json$"
+    },
+    "defectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "intake-quality",
+        "rca"
+      ]
+    },
+    "featurePath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/feature\\.md$"
+    },
+    "sourceDefectContextArtifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "kind",
+          "path",
+          "required",
+          "readPolicy",
+          "exists",
+          "summary",
+          "evidenceType",
+          "sensitiveDataPolicy"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "$ref": "#/$defs/safeDefectArtifactPath"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "readPolicy": {
+            "type": "string",
+            "const": "read-only"
+          },
+          "exists": {
+            "type": "boolean"
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidenceType": {
+            "$ref": "#/$defs/evidenceType"
+          },
+          "sensitiveDataPolicy": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "intakeQuality": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "status",
+        "score",
+        "requiredEvidence",
+        "blockingGaps",
+        "nonBlockingGaps"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "blocked"
+          ]
+        },
+        "score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "requiredEvidence": {
+          "type": "object"
+        },
+        "blockingGaps": {
+          "type": "array"
+        },
+        "nonBlockingGaps": {
+          "type": "array"
+        }
+      }
+    },
+    "rcaHypotheses": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id",
+          "title",
+          "claim",
+          "confidence",
+          "supportingEvidence",
+          "contradictingEvidence",
+          "verificationPlan",
+          "nextWorkflowCandidate",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "claim": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "supportingEvidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/evidenceRef"
+            }
+          },
+          "contradictingEvidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/evidenceRef"
+            }
+          },
+          "verificationPlan": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "nextWorkflowCandidate": {
+            "type": "string",
+            "enum": [
+              "defect-fix",
+              "needs-human-review",
+              "code-facts-analysis"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "candidate",
+              "needs-more-evidence"
+            ]
+          }
+        }
+      }
+    },
+    "evidenceGaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "kind",
+          "message"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expectedArtifactPath": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))(?!\\.autocode(/|$))(?!\\.claude/notepads(/|$))(?!docs/bugfix(/|$))(\\.nucleus/runs/[^/]+/defects/[^\\s]+|\\.nucleus/tests/[^\\s]+|docs/requirement/[^\\s]+/defects/[^\\s]+)$"
+          }
+        }
+      }
+    },
+    "reviewChecklist": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "sessionBinding": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "provider",
+        "workflowStep",
+        "bindingStatus",
+        "isCompleted"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "workflowStep": {
+          "type": "string"
+        },
+        "bindingStatus": {
+          "type": "string",
+          "enum": [
+            "available",
+            "unavailable",
+            "notRequired"
+          ]
+        },
+        "nativeSessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nativeVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "transcriptPath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "transcriptSha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "eventFormatVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "isCompleted": {
+          "type": "boolean"
+        },
+        "unavailableReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notRequiredReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "nonFacts": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

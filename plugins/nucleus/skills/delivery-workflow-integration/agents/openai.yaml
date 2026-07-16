@@ -1,0 +1,26 @@
+﻿name: delivery-workflow-integration
+version: v1
+host: openai
+runtime:
+  script: scripts/delivery_workflow_integration.py
+  commands:
+    - finalize
+dependencies:
+  packagedRuntime:
+    - skills/_shared/nucleus_runtime
+  localAssets:
+    - assets/nucleus-delivery-integration-manifest.schema.json
+    - assets/final-evidence-report-template.md
+  references:
+    - references/integration-boundary.md
+    - references/result-merge-policy.md
+    - references/blocker-matrix.md
+capabilities:
+  - local-evidence-finalization
+  - result-package-merge
+forbidden:
+  - pms-writeback
+  - create-pr
+  - commit
+  - push
+  - workflow-engine

@@ -1,0 +1,102 @@
+id: architecture-impact-verify
+version: "0.5"
+requiredMode:
+  - pms-driven
+  - local-manual
+  - standalone-assistant
+requiredInputs:
+  - context
+  - primary-feature
+  - knowledge-evidence
+  - code-facts-evidence
+artifacts:
+  - id: current-state
+    kind: architecture-current-state
+    path: ".nucleus/runs/<workflowRunId>/architecture/current-state.md"
+    required: true
+  - id: impact-candidate
+    kind: architecture-impact-candidate
+    path: ".nucleus/runs/<workflowRunId>/architecture/impact-assessment.json"
+    required: true
+  - id: impact-summary
+    kind: architecture-impact-summary
+    path: ".nucleus/runs/<workflowRunId>/architecture/impact-assessment.md"
+    required: true
+  - id: review-checklist
+    kind: architecture-review-checklist
+    path: ".nucleus/runs/<workflowRunId>/architecture/review-checklist.md"
+    required: true
+  - id: result-package
+    kind: result-package
+    path: ".nucleus/runs/<workflowRunId>/result.json"
+    required: true
+steps:
+  - id: primary-feature-read
+    skill: architecture-impact-verify
+    gate: blocking
+    reads: [context, primary-feature]
+    writes: [current-state]
+    commandPolicy: &contractOnly
+      command: null
+      cwd: "<repoRoot>"
+      readOnly: true
+      timeoutSeconds: 120
+      envAllowlist: []
+      reportPath: ".nucleus/runs/<workflowRunId>/architecture/current-state.md"
+      blocking: true
+      allowlist: []
+      denylist: ["git reset", "git clean", "git checkout", "git switch", "git commit", "git push"]
+  - id: knowledge-evidence-verify
+    skill: architecture-impact-verify
+    gate: blocking
+    reads: [context, knowledge-evidence]
+    writes: [impact-candidate]
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: ".nucleus/runs/<workflowRunId>/architecture/impact-assessment.json"
+  - id: impact-evidence-verify
+    skill: architecture-impact-verify
+    gate: blocking
+    reads: [context, code-facts-evidence]
+    writes: [impact-candidate]
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: ".nucleus/runs/<workflowRunId>/architecture/impact-assessment.json"
+  - id: architecture-impact-candidate
+    skill: architecture-impact-verify
+    gate: human-review
+    reads: [impact-candidate]
+    writes: [impact-summary, review-checklist]
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: ".nucleus/runs/<workflowRunId>/architecture/impact-assessment.md"
+  - id: high-risk-review-gate
+    skill: architecture-impact-verify
+    gate: human-review
+    reads: [impact-candidate, review-checklist]
+    writes: [review-checklist]
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: ".nucleus/runs/<workflowRunId>/architecture/review-checklist.md"
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    reads: [impact-candidate, review-checklist]
+    writes: [result-package]
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: ".nucleus/runs/<workflowRunId>/result.json"
+manualApprovalPoints:
+  - id: architecture-impact-human-review
+    afterStep: high-risk-review-gate
+    required: true
+    reason: "architecture impact candidate 始终需要人工 review。"
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: architecture-impact
+      reviewId: architecture-impact
+      reviewedArtifacts: [impact-candidate, impact-summary, review-checklist]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/architecture-impact/multi-review-report.json

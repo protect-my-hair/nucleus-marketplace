@@ -1,0 +1,317 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-requirement-design-task-list.schema.json",
+  "title": "Nucleus Requirement Design Task List",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "status",
+    "inputEvidence",
+    "requirement",
+    "tasks",
+    "featureDocDesignReadiness",
+    "humanApprovalFacts",
+    "humanApprovalClaimed"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "nucleus.requirement-design-task-list.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "status": {
+      "enum": [
+        "blocked",
+        "ready",
+        "in-progress",
+        "complete"
+      ]
+    },
+    "inputEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contextPath",
+        "requirementFactsRead",
+        "acceptanceState"
+      ],
+      "properties": {
+        "contextPath": {
+          "type": "string",
+          "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/context/[^/]+\\.json$"
+        },
+        "requirementFactsRead": {
+          "type": "boolean",
+          "const": true
+        },
+        "acceptanceState": {
+          "enum": [
+            "accepted",
+            "conditional-accepted",
+            "draft",
+            "pending",
+            "rejected",
+            "unknown"
+          ]
+        },
+        "requirementFactRefs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "requirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requirementId",
+        "requirementDir"
+      ],
+      "properties": {
+        "requirementId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "requirementDir": {
+          "type": "string",
+          "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/requirement/[^/]+/$"
+        }
+      }
+    },
+    "designProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "size",
+        "displaySize",
+        "designScale",
+        "designDepth",
+        "formalTemplate",
+        "candidatePolicy",
+        "gatePolicy",
+        "featureBreakdownDepth",
+        "downstreamMode",
+        "source"
+      ],
+      "properties": {
+        "size": {
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL"
+          ]
+        },
+        "displaySize": {
+          "type": "string",
+          "minLength": 1
+        },
+        "designScale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "designDepth": {
+          "type": "string",
+          "minLength": 1
+        },
+        "formalTemplate": {
+          "enum": [
+            "skills/requirement-design/assets/xs-design-template.md",
+            "skills/requirement-design/assets/s-design-template.md",
+            "skills/requirement-design/assets/m-design-template.md",
+            "skills/requirement-design/assets/l-design-template.md",
+            "skills/requirement-design/assets/xl-discovery-template.md"
+          ]
+        },
+        "candidatePolicy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gatePolicy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "featureBreakdownDepth": {
+          "type": "string",
+          "minLength": 1
+        },
+        "downstreamMode": {
+          "enum": [
+            "full-design",
+            "discovery-only"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 12,
+      "items": {
+        "$ref": "#/$defs/task"
+      }
+    },
+    "featureDocDesignReadiness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "allDesignTasksComplete",
+        "pmsStateClaimed",
+        "humanPrReviewClaimed",
+        "mergeApprovalClaimed",
+        "releaseApprovalClaimed"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "blocked",
+            "ready",
+            "not-applicable"
+          ]
+        },
+        "allDesignTasksComplete": {
+          "type": "boolean"
+        },
+        "pmsStateClaimed": {
+          "type": "boolean",
+          "const": false
+        },
+        "humanPrReviewClaimed": {
+          "type": "boolean",
+          "const": false
+        },
+        "mergeApprovalClaimed": {
+          "type": "boolean",
+          "const": false
+        },
+        "releaseApprovalClaimed": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "humanApprovalFacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id",
+          "factType",
+          "approver",
+          "role",
+          "approvedAt",
+          "reason",
+          "evidencePath",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "factType": {
+            "type": "string",
+            "enum": [
+              "human-review",
+              "human-approval",
+              "human-confirmation"
+            ]
+          },
+          "evidencePath": {
+            "type": "string",
+            "pattern": "^(?!.*(summary\\.md|result\\.json|(^|/)[^/]*candidate[^/]*\\.(json|md)|multi-review-report\\.json|review-report\\.json)).+$"
+          }
+        }
+      }
+    },
+    "humanApprovalClaimed": {
+      "type": "boolean",
+      "const": false
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "$defs": {
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "kind",
+        "status",
+        "requiresHumanFact",
+        "evidenceRefs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "accepted-requirement-read",
+            "design-size-classification",
+            "solution-options",
+            "solution-option-selection",
+            "implementation-solution",
+            "implementation-solution-review",
+            "product-sub-requirements",
+            "product-sub-requirements-review",
+            "feature-decomposition-plan",
+            "feature-decomposition-plan-review",
+            "decomposition-candidate",
+            "formal-design-handoff"
+          ]
+        },
+        "status": {
+          "enum": [
+            "locked",
+            "pending",
+            "in-progress",
+            "blocked",
+            "complete"
+          ]
+        },
+        "requiresHumanFact": {
+          "type": "boolean"
+        },
+        "humanFactId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?!.*(summary\\.md|result\\.json|(^|/)[^/]*candidate[^/]*\\.(json|md)|multi-review-report\\.json|review-report\\.json)).*$"
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,303 @@
+id: delivery-workflow-integration
+version: v1
+description: >
+  声明 Nucleus V2 approved-write 交付 workflow 组合与 evidence finalizer 的 artifact graph。
+  该文件是 contract-only workflow，不实现 Workflow Engine，不调度全链路 Skill，
+  不声明 PMS writeback、PR/MR、commit、push 或缺陷关闭能力。
+requiredMode:
+  - pms-driven
+  - standalone-assistant
+  - local-manual
+requiredInputs:
+  - workflowRunId
+  - workspace.repoRoot
+  - context
+  - integrationManifest
+integrationWorkflows:
+  feature-delivery:
+    requiredSteps:
+      - feature-development
+      - session-binding
+      - worktree-provider-guard
+      - knowledge-index-verify
+      - architecture-impact-verify
+      - delivery-closure
+    allowPmsWriteback: false
+    allowLocalSucceeded: false
+  defect-rca-delivery:
+    requiredSteps:
+      - defect-intake-rca
+      - session-binding
+      - worktree-provider-guard
+      - knowledge-index-verify
+      - architecture-impact-verify
+      - test-generation-execution
+      - delivery-closure
+    allowPmsWriteback: false
+    allowLocalSucceeded: false
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: true
+  - id: integration-manifest
+    kind: delivery-integration-manifest
+    path: .nucleus/runs/<workflowRunId>/integration/integration-manifest.json
+    required: true
+  - id: step-result-evidence
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/integration/steps/*-result.json
+    required: true
+  - id: test-evidence
+    kind: test-report
+    path: .nucleus/tests/<workflowRunId>/**
+    required: false
+  - id: final-evidence-report-json
+    kind: delivery-integration-report
+    path: .nucleus/runs/<workflowRunId>/integration/final-evidence-report.json
+    required: true
+  - id: final-evidence-report-md
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/integration/final-evidence-report.md
+    required: true
+  - id: blockers
+    kind: blockers
+    path: .nucleus/runs/<workflowRunId>/blockers.json
+    required: false
+  - id: result-package
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+steps:
+  - id: context-validation
+    skill: nucleus-context
+    gate: blocking
+    commandPolicy: &readonlyPolicy
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/integration/context-validation-gate.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, create-pr, merge, release, close-defect, write-requirement-artifacts, rm -rf]
+    reads: [context]
+    writes: []
+  - id: requirement-feature-mapping
+    skill: requirement-feature-mapping
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/integration/steps/01-requirement-feature-mapping-result.json
+    reads: [context]
+    writes: [step-result-evidence]
+  - id: feature-doc-design
+    skill: feature-doc-design
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/integration/steps/02-feature-doc-design-result.json
+    reads: [context, step-result-evidence]
+    writes: [step-result-evidence]
+  - id: feature-development-prepare
+    skill: feature-development-prepare
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/integration/steps/03-feature-development-prepare-result.json
+    reads: [context, step-result-evidence]
+    writes: [step-result-evidence]
+  - id: session-binding
+    skill: session-binding
+    gate: blocking
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/integration/steps/04-session-binding-result.json
+    reads: [context]
+    writes: [step-result-evidence]
+  - id: worktree-provider-guard
+    skill: worktree-provider-guard
+    gate: blocking
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/integration/steps/05-worktree-provider-guard-result.json
+    reads: [context, step-result-evidence]
+    writes: [step-result-evidence]
+  - id: knowledge-index-verify
+    skill: knowledge-index-verify
+    gate: blocking
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/integration/steps/06-knowledge-index-verify-result.json
+    reads: [context, step-result-evidence]
+    writes: [step-result-evidence]
+  - id: architecture-impact-verify
+    skill: architecture-impact-verify
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/integration/steps/07-architecture-impact-verify-result.json
+    reads: [context, step-result-evidence]
+    writes: [step-result-evidence]
+  - id: feature-development
+    skill: feature-development
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/integration/steps/08-feature-development-result.json
+    reads: [context, step-result-evidence, test-evidence]
+    writes: [step-result-evidence]
+  - id: test-generation-execution
+    skill: test-generation-execution
+    gate: blocking
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/integration/steps/09-test-generation-execution-result.json
+    reads: [context, step-result-evidence, test-evidence]
+    writes: [step-result-evidence]
+  - id: delivery-closure
+    skill: delivery-evidence-closure
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/integration/steps/10-delivery-closure-result.json
+    reads: [context, step-result-evidence, test-evidence]
+    writes: [step-result-evidence]
+  - id: defect-intake-rca
+    skill: defect-intake-rca
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/integration/steps/01-defect-intake-rca-result.json
+    reads: [context]
+    writes: [step-result-evidence]
+  - id: integration-finalize
+    skill: delivery-workflow-integration
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/integration/final-evidence-report.json
+    reads: [context, integration-manifest, step-result-evidence, test-evidence]
+    writes: [final-evidence-report-json, final-evidence-report-md, result-package, blockers]
+manualApprovalPoints:
+  - id: mapping-review
+    afterStep: requirement-feature-mapping
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: requirement-feature-mapping
+      reviewId: integration-mapping
+      reviewedArtifacts: [step-result-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/integration-mapping/multi-review-report.json
+  - id: feature-doc-review
+    afterStep: feature-doc-design
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: feature-design
+      reviewId: integration-feature-doc
+      reviewedArtifacts: [step-result-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/integration-feature-doc/multi-review-report.json
+  - id: dev-test-plan-review
+    afterStep: feature-development-prepare
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: implementation-plan
+      reviewId: integration-dev-test-plan
+      reviewedArtifacts: [step-result-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/integration-dev-test-plan/multi-review-report.json
+  - id: test-write-approval
+    afterStep: feature-development-prepare
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: test-asset
+      reviewId: integration-test-write
+      reviewedArtifacts: [step-result-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/integration-test-write/multi-review-report.json
+  - id: test-command-approval
+    afterStep: test-generation-execution
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: test-asset
+      reviewId: integration-test-command
+      reviewedArtifacts: [step-result-evidence, test-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/integration-test-command/multi-review-report.json
+  - id: feature-development-review
+    afterStep: feature-development
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: feature-completion
+      reviewId: integration-feature-development
+      reviewedArtifacts: [step-result-evidence, test-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/integration-feature-development/multi-review-report.json
+  - id: architecture-review
+    afterStep: architecture-impact-verify
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: architecture-impact
+      reviewId: integration-architecture
+      reviewedArtifacts: [step-result-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/integration-architecture/multi-review-report.json
+  - id: delivery-closure-review
+    afterStep: delivery-closure
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: delivery-evidence
+      reviewId: integration-delivery-closure
+      reviewedArtifacts: [step-result-evidence, test-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/integration-delivery-closure/multi-review-report.json
+  - id: defect-rca-review
+    afterStep: defect-intake-rca
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: defect-rca
+      reviewId: integration-defect-rca
+      reviewedArtifacts: [step-result-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/integration-defect-rca/multi-review-report.json
+  - id: final-evidence-review
+    afterStep: integration-finalize
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: delivery-evidence
+      reviewId: integration-final-evidence
+      reviewedArtifacts: [final-evidence-report-json, final-evidence-report-md, result-package]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/integration-final-evidence/multi-review-report.json

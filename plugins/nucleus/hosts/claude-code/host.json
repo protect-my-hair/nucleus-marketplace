@@ -1,0 +1,48 @@
+﻿{
+  "schemaVersion": "nucleus.host-config.v1",
+  "hostId": "claude-code",
+  "displayName": "Claude Code",
+  "manifest": {
+    "path": ".claude-plugin/plugin.json",
+    "kind": "claude-plugin"
+  },
+  "marketplace": {
+    "path": "marketplace/.claude-plugin/marketplace.json",
+    "kind": "claude-plugin-marketplace"
+  },
+  "skills": {
+    "path": "skills",
+    "requiredFallback": "using-nucleus"
+  },
+  "commands": {
+    "path": "commands/ac",
+    "status": "planned",
+    "requiredForInitialDistribution": false,
+    "fallback": "using-nucleus"
+  },
+  "hooks": {
+    "status": "official-supported",
+    "setupRole": "enhancement-only",
+    "provides": {
+      "path": "hooks/hooks.json",
+      "events": ["SessionStart"],
+      "matchers": ["startup", "clear", "compact"],
+      "script": "hooks/session-start.py",
+      "purpose": "插件安装后自动注入 using-nucleus 入口纪律，无需用户配置"
+    }
+  },
+  "session": {
+    "bindingStatus": "planned",
+    "requiredForInitialDistribution": false
+  },
+  "doctor": {
+    "requiredChecks": [
+      "manifest-json",
+      "shared-plugin-metadata",
+      "skills-present",
+      "using-nucleus-skill",
+      "marketplace-json",
+      "policy-pack-present"
+    ]
+  }
+}

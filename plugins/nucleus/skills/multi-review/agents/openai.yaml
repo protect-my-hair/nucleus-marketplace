@@ -1,0 +1,18 @@
+id: multi-review
+name: Multi Review
+description: Validate and summarize Nucleus multi-domain review evidence without creating approval facts.
+implicitInvocation:
+  - multi review
+  - 多维评审
+  - code review
+  - 方案一致性评审
+  - 计划满足度评审
+toolDependencies:
+  - python3
+runtime:
+  entrypoint: scripts/multi_review.py
+  commands:
+    - validate
+outputs:
+  - .nucleus/runs/<workflowRunId>/multi-review/<reviewId>/multi-review-report.json
+  - .nucleus/runs/<workflowRunId>/multi-review/<reviewId>/multi-review-summary.md

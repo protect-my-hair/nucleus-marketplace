@@ -1,0 +1,313 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-worktree-provider-guard-report.schema.json",
+  "title": "Nucleus Worktree Provider Guard Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "contextPath",
+    "workflowStep",
+    "writeIntent",
+    "repo",
+    "branch",
+    "worktrees",
+    "dirty",
+    "submodules",
+    "pathBoundary",
+    "qualityGate",
+    "blockers",
+    "decision"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "nucleus.worktree-provider-guard-report.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "contextPath": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workflowStep": {
+      "type": "string",
+      "minLength": 1
+    },
+    "writeIntent": {
+      "enum": [
+        "none",
+        "run-artifacts-only",
+        "docs-features",
+        "tests",
+        "source",
+        "mixed"
+      ]
+    },
+    "repo": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "topLevel",
+        "isGitWorktree",
+        "repositoryKind",
+        "isLinkedWorktree",
+        "gitDir",
+        "commonDir"
+      ],
+      "properties": {
+        "topLevel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "isGitWorktree": {
+          "type": "boolean"
+        },
+        "repositoryKind": {
+          "type": "string"
+        },
+        "isLinkedWorktree": {
+          "type": "boolean"
+        },
+        "gitDir": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commonDir": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "branch": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "current",
+        "baseBranch",
+        "detached",
+        "upstream"
+      ],
+      "properties": {
+        "current": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "baseBranch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "detached": {
+          "type": "boolean"
+        },
+        "upstream": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "worktrees": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "dirty": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "tracked",
+        "untracked",
+        "plannedWriteHits",
+        "samples"
+      ],
+      "properties": {
+        "tracked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "untracked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "plannedWriteHits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "submodules": {
+      "type": "object"
+    },
+    "pathBoundary": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "status",
+        "checkedPlannedWrites",
+        "outputRoot"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "passed",
+            "blocked"
+          ]
+        },
+        "checkedPlannedWrites": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outputRoot": {
+          "type": "string",
+          "pattern": "^\\.nucleus/runs/[A-Za-z0-9._-]+$"
+        }
+      }
+    },
+    "sessionBindingRef": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "providerHealthRef": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "qualityGate": {
+      "$ref": "#/$defs/gate"
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/blocker"
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "humanReviewRequired",
+        "nextActions"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "NEEDS_HUMAN_REVIEW",
+            "FAILED_BLOCKED"
+          ]
+        },
+        "humanReviewRequired": {
+          "type": "boolean"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "gate": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "name",
+        "status",
+        "blocking"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "blocked",
+            "pending"
+          ]
+        },
+        "blocking": {
+          "type": "boolean"
+        },
+        "reportPath": {
+          "type": "string"
+        }
+      }
+    },
+    "blocker": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "code",
+        "severity",
+        "message",
+        "impact",
+        "evidence",
+        "recovery",
+        "ownerRole"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "impact": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recovery": {
+          "type": "string"
+        },
+        "ownerRole": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+id: feature-development-prepare
+name: Feature Development Prepare
+description: Builds a single reviewable feature development plan from an Nucleus V2 context package.
+implicitInvocation:
+  - feature development prepare
+  - feature development plan
+  - implementation plan
+toolDependencies:
+  - python3
+runtime:
+  entrypoint: scripts/feature_development_prepare.py
+  commands:
+    - prepare
+outputs:
+  - .nucleus/runs/<workflowRunId>/feature-development-plan.md
+  - .nucleus/runs/<workflowRunId>/feature-development-plan.json
+  - .nucleus/runs/<workflowRunId>/result.json

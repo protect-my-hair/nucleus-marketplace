@@ -1,0 +1,12 @@
+﻿schemaVersion: nucleus.agent-adapter.v1
+host: openai
+skill: session-binding
+entrypoint: skills/session-binding/scripts/session_binding.py
+runtime: python3
+commands:
+  - name: collect
+    command: null
+  - name: freeze
+    command: null
+  - name: validate-report
+    command: null

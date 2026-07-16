@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-provider-health-report.schema.json",
+  "title": "Nucleus Provider Health Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "generatedAt",
+    "status",
+    "evidenceSource",
+    "evidenceRefs",
+    "qualityGate",
+    "blockers",
+    "decision"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "nucleus.provider-health-report.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "generatedAt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "healthy",
+        "degraded",
+        "unavailable",
+        "unknown"
+      ]
+    },
+    "evidenceSource": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "sourceType",
+        "provider",
+        "capabilityStatus",
+        "reportPath",
+        "reportSha256"
+      ],
+      "properties": {
+        "sourceType": {
+          "enum": [
+            "session-binding-report",
+            "codex-hook-json",
+            "claude-hook-json",
+            "pms-connector",
+            "adapter-health"
+          ]
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capabilityStatus": {
+          "const": "verified-in-run"
+        },
+        "reportPath": {
+          "type": "string",
+          "pattern": "^\\.nucleus/runs/[A-Za-z0-9._-]+/(session-binding|guards|provider|adapters)/(?!.*\\.\\.)[A-Za-z0-9._/-]+\\.json$"
+        },
+        "reportSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "status": {
+          "enum": [
+            "healthy",
+            "degraded"
+          ]
+        },
+        "errorCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "evidenceRefs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sourceType",
+          "reportPath",
+          "reportSha256"
+        ],
+        "properties": {
+          "sourceType": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reportPath": {
+            "type": "string",
+            "pattern": "^\\.nucleus/runs/[A-Za-z0-9._-]+/(session-binding|guards|provider|adapters)/(?!.*\\.\\.)[A-Za-z0-9._/-]+\\.json$"
+          },
+          "reportSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    },
+    "qualityGate": {
+      "$ref": "#/$defs/gate"
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/blocker"
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "humanReviewRequired",
+        "nextActions"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "NEEDS_HUMAN_REVIEW",
+            "FAILED_BLOCKED"
+          ]
+        },
+        "humanReviewRequired": {
+          "type": "boolean"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "gate": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "name",
+        "status",
+        "blocking"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "blocked",
+            "pending"
+          ]
+        },
+        "blocking": {
+          "type": "boolean"
+        },
+        "reportPath": {
+          "type": "string"
+        }
+      }
+    },
+    "blocker": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "code",
+        "severity",
+        "message",
+        "impact",
+        "evidence",
+        "recovery",
+        "ownerRole"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "impact": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recovery": {
+          "type": "string"
+        },
+        "ownerRole": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

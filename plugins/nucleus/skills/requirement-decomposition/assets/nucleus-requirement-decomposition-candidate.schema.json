@@ -1,0 +1,712 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-requirement-decomposition-candidate.schema.json",
+  "title": "Nucleus Requirement Decomposition Candidate",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "mode",
+    "candidateOnly",
+    "reviewRequired",
+    "sourceContextPath",
+    "requirementId",
+    "requirementDir",
+    "provenance",
+    "humanApprovalFacts",
+    "selectedSolution",
+    "implementationSolutionReview",
+    "productSubRequirementSplit",
+    "featureDecompositionPlan",
+    "featureImpacts",
+    "dependencies",
+    "priority",
+    "featureDocDesignInputs",
+    "fourPartFeatureDesignInputs",
+    "reviewChecklist",
+    "nonFacts"
+  ],
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "humanApprovalClaimed"
+        ]
+      },
+      {
+        "required": [
+          "prReviewApprovalClaimed"
+        ]
+      },
+      {
+        "required": [
+          "mergeApprovalClaimed"
+        ]
+      },
+      {
+        "required": [
+          "releaseApprovalClaimed"
+        ]
+      },
+      {
+        "required": [
+          "devPlan"
+        ]
+      },
+      {
+        "required": [
+          "testPlan"
+        ]
+      },
+      {
+        "required": [
+          "sourceChanges"
+        ]
+      },
+      {
+        "required": [
+          "implementationTasks"
+        ]
+      },
+      {
+        "required": [
+          "tasks"
+        ]
+      },
+      {
+        "required": [
+          "featureMdContent"
+        ]
+      },
+      {
+        "required": [
+          "docsFeaturesWrites"
+        ]
+      }
+    ]
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "pms-driven"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "requirementId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provenance": {
+            "properties": {
+              "requirementIdKind": {
+                "const": "pms"
+              },
+              "solutionApprovalAuthority": {
+                "const": "pms-human-review"
+              }
+            }
+          },
+          "selectedSolution": {
+            "properties": {
+              "approvalSource": {
+                "const": "pms-human-review"
+              }
+            }
+          },
+          "implementationSolutionReview": {
+            "properties": {
+              "approvalSource": {
+                "const": "pms-human-review"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "standalone-assistant"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "provenance": {
+            "properties": {
+              "requirementIdKind": {
+                "enum": [
+                  "local",
+                  "none"
+                ]
+              },
+              "solutionApprovalAuthority": {
+                "const": "standalone-user-review"
+              }
+            }
+          },
+          "selectedSolution": {
+            "properties": {
+              "approvalSource": {
+                "const": "standalone-user-review"
+              }
+            }
+          },
+          "implementationSolutionReview": {
+            "properties": {
+              "approvalSource": {
+                "const": "standalone-user-review"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "productSubRequirementSplit": {
+            "properties": {
+              "crossProduct": {
+                "const": true
+              }
+            },
+            "required": [
+              "crossProduct"
+            ]
+          }
+        },
+        "required": [
+          "productSubRequirementSplit"
+        ]
+      },
+      "then": {
+        "properties": {
+          "productSubRequirementSplit": {
+            "required": [
+              "subRequirements",
+              "review"
+            ],
+            "properties": {
+              "subRequirements": {
+                "minItems": 2
+              },
+              "review": {
+                "properties": {
+                  "status": {
+                    "const": "approved"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "productSubRequirementSplit": {
+            "required": [
+              "skipReason"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "nucleus.requirement-decomposition-candidate.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "pms-driven",
+        "standalone-assistant"
+      ]
+    },
+    "candidateOnly": {
+      "type": "boolean",
+      "const": true
+    },
+    "reviewRequired": {
+      "type": "boolean",
+      "const": true
+    },
+    "sourceContextPath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/context/[^/]+\\.json$"
+    },
+    "requirementId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "requirementDir": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/requirement/[^/]+/$"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "requirementIdKind",
+        "solutionApprovalAuthority"
+      ],
+      "properties": {
+        "requirementIdKind": {
+          "type": "string",
+          "enum": [
+            "pms",
+            "local",
+            "none"
+          ]
+        },
+        "solutionApprovalAuthority": {
+          "type": "string",
+          "enum": [
+            "pms-human-review",
+            "standalone-user-review"
+          ]
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "humanApprovalFacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id",
+          "factType",
+          "approver",
+          "role",
+          "approvedAt",
+          "reason",
+          "evidencePath",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "factType": {
+            "type": "string",
+            "enum": [
+              "human-review",
+              "human-approval",
+              "human-confirmation"
+            ]
+          },
+          "evidencePath": {
+            "type": "string",
+            "pattern": "^(?!.*(summary\\.md|result\\.json|(^|/)[^/]*candidate[^/]*\\.(json|md)|multi-review-report\\.json|review-report\\.json)).+$"
+          }
+        }
+      }
+    },
+    "selectedSolution": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "solutionId",
+        "sourcePath",
+        "approvalFactId",
+        "approvalSource"
+      ],
+      "properties": {
+        "solutionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourcePath": {
+          "type": "string",
+          "pattern": "^(?!.*(^|/)\\.\\.(/|$))(docs/requirement/[^/]+/design\\.md|\\.nucleus/runs/[^/]+/requirement-solution-design/solution-candidates\\.json)$"
+        },
+        "approvalFactId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!.*(summary\\.md|result\\.json|(^|/)[^/]*candidate[^/]*\\.(json|md)|multi-review-report\\.json|review-report\\.json)).+$"
+        },
+        "approvalSource": {
+          "type": "string",
+          "enum": [
+            "pms-human-review",
+            "standalone-user-review"
+          ]
+        }
+      }
+    },
+    "implementationSolutionReview": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "solutionPath",
+        "approvalFactId",
+        "approvalSource",
+        "status"
+      ],
+      "properties": {
+        "solutionPath": {
+          "type": "string",
+          "pattern": "^(?!.*(^|/)\\.\\.(/|$))(docs/requirement/[^/]+/design\\.md|\\.nucleus/runs/[^/]+/requirement-solution-design/implementation-solution-candidate\\.md)$"
+        },
+        "approvalFactId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!.*(summary\\.md|result\\.json|(^|/)[^/]*candidate[^/]*\\.(json|md)|multi-review-report\\.json|review-report\\.json)).+$"
+        },
+        "approvalSource": {
+          "type": "string",
+          "enum": [
+            "pms-human-review",
+            "standalone-user-review"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "const": "approved"
+        }
+      }
+    },
+    "productSubRequirementSplit": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "crossProduct",
+        "currentProduct",
+        "review"
+      ],
+      "properties": {
+        "crossProduct": {
+          "type": "boolean"
+        },
+        "currentProduct": {
+          "type": "string",
+          "minLength": 1
+        },
+        "skipReason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subRequirements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "product",
+              "subRequirement",
+              "boundary",
+              "dependencies",
+              "risks"
+            ],
+            "properties": {
+              "product": {
+                "type": "string",
+                "minLength": 1
+              },
+              "subRequirement": {
+                "type": "string",
+                "minLength": 1
+              },
+              "boundary": {
+                "type": "string",
+                "minLength": 1
+              },
+              "dependencies": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "risks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "review": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "status",
+            "approvalFactId"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "approved",
+                "skipped-not-cross-product"
+              ]
+            },
+            "approvalFactId": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?!.*(summary\\.md|result\\.json|(^|/)[^/]*candidate[^/]*\\.(json|md)|multi-review-report\\.json|review-report\\.json)).+$"
+            }
+          }
+        }
+      }
+    },
+    "featureDecompositionPlan": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "planPath",
+        "reviewStatus",
+        "approvalFactId",
+        "plannedFeatureChanges"
+      ],
+      "properties": {
+        "planPath": {
+          "type": "string",
+          "pattern": "^(?!.*(^|/)\\.\\.(/|$))(docs/requirement/.+/feature-decomposition-plan\\.md|\\.nucleus/runs/[^/]+/requirement-decomposition/feature-decomposition-plan\\.md)$"
+        },
+        "reviewStatus": {
+          "type": "string",
+          "const": "approved"
+        },
+        "approvalFactId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!.*(summary\\.md|result\\.json|(^|/)[^/]*candidate[^/]*\\.(json|md)|multi-review-report\\.json|review-report\\.json)).+$"
+        },
+        "plannedFeatureChanges": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "operation",
+              "featurePath",
+              "reason"
+            ],
+            "properties": {
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "create",
+                  "update",
+                  "delete",
+                  "no-change"
+                ]
+              },
+              "featurePath": {
+                "type": "string",
+                "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/feature\\.md$"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "featureImpacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "implementationTasks"
+              ]
+            },
+            {
+              "required": [
+                "tasks"
+              ]
+            },
+            {
+              "required": [
+                "featureMdContent"
+              ]
+            },
+            {
+              "required": [
+                "docsFeaturesWrites"
+              ]
+            }
+          ]
+        },
+        "required": [
+          "operation",
+          "featurePath",
+          "targetLevel",
+          "productCapabilitySummary",
+          "placementReason",
+          "docsToChange",
+          "requiresReview"
+        ],
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update",
+              "delete",
+              "no-change"
+            ]
+          },
+          "featurePath": {
+            "type": "string",
+            "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/feature\\.md$"
+          },
+          "targetLevel": {
+            "type": "string",
+            "enum": [
+              "L1",
+              "L2",
+              "L3",
+              "L4"
+            ]
+          },
+          "productCapabilitySummary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "placementReason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "docsToChange": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "feature.md",
+                "technical-design.md",
+                "data-model.md",
+                "business-flow.md"
+              ]
+            }
+          },
+          "requiresReview": {
+            "type": "boolean",
+            "const": true
+          }
+        }
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "priority": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "featureDocDesignInputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "featurePath",
+          "inputPath",
+          "reason"
+        ],
+        "properties": {
+          "featurePath": {
+            "type": "string",
+            "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/feature\\.md$"
+          },
+          "inputPath": {
+            "type": "string",
+            "pattern": "^\\.nucleus/runs/[^/]+/requirement-decomposition/(decomposition-candidate\\.json|feature-impact\\.json|feature-doc-design-input\\.json)$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "fourPartFeatureDesignInputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "featurePath",
+          "featureMd",
+          "technicalDesignMd",
+          "dataModelMd",
+          "businessFlowMd"
+        ],
+        "properties": {
+          "featurePath": {
+            "type": "string",
+            "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/feature\\.md$"
+          },
+          "featureMd": {
+            "type": "object"
+          },
+          "technicalDesignMd": {
+            "type": "object"
+          },
+          "dataModelMd": {
+            "type": "object"
+          },
+          "businessFlowMd": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "reviewChecklist": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "nonFacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

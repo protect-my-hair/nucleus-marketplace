@@ -1,0 +1,119 @@
+id: multi-review
+version: v1
+description: >
+  声明多维评审 artifact graph。该文件是 contract-only workflow，
+  不执行评审判断，不制造人工审批、PR 审查、合入或发布事实。
+requiredMode:
+  - pms-driven
+  - standalone-assistant
+  - local-manual
+requiredInputs:
+  - workflowRunId
+  - workspace.repoRoot
+  - reviewDomain
+  - reviewedArtifacts
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: true
+  - id: reviewed-artifact-refs
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/multi-review/<reviewId>/reviewed-artifacts.json
+    required: true
+  - id: subagent-review-brief
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/multi-review/<reviewId>/subagent-review-brief.md
+    required: true
+  - id: review-report-json
+    kind: multi-review-report
+    path: .nucleus/runs/<workflowRunId>/multi-review/<reviewId>/multi-review-report.json
+    required: true
+  - id: review-summary-md
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/multi-review/<reviewId>/multi-review-summary.md
+    required: true
+  - id: blockers
+    kind: blockers
+    path: .nucleus/runs/<workflowRunId>/blockers.json
+    required: false
+  - id: result-package
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+steps:
+  - id: context-validation
+    skill: nucleus-context-validate
+    gate: blocking
+    commandPolicy: &contractOnly
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/multi-review/<reviewId>/context-validation-gate.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - git merge
+        - gh pr merge
+        - glab mr merge
+        - release
+        - rm -rf
+    reads: [context]
+    writes: []
+  - id: review-domain-resolve
+    skill: multi-review
+    gate: blocking
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/multi-review/<reviewId>/reviewed-artifacts.json
+    reads: [context, reviewDomain, reviewedArtifacts]
+    writes: [reviewed-artifact-refs, blockers]
+  - id: subagent-review-brief-build
+    skill: multi-review
+    gate: blocking
+    reviewerProfile: high-analysis-independent-reviewer
+    promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/multi-review/<reviewId>/subagent-review-brief.md
+    reads: [context, reviewed-artifact-refs]
+    writes: [subagent-review-brief]
+  - id: independent-review
+    skill: multi-review
+    gate: human-review
+    reviewerProfile: high-analysis-independent-reviewer
+    promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/multi-review/<reviewId>/multi-review-report.json
+    reads: [reviewed-artifact-refs, subagent-review-brief]
+    writes: [review-report-json, review-summary-md, blockers]
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/result.json
+    reads: [review-report-json, blockers]
+    writes: [result-package]
+manualApprovalPoints:
+  - id: review-domain-confirmation
+    afterStep: review-domain-resolve
+    required: true
+    reason: "无法确定评审领域时，必须由人或 PMS 上下文确认，不得默认用代码评审替代。"
+    subagentPreReview:
+      exempt: true
+      exemptionKind: review-domain-confirmation
+      reason: "该门禁用于确定评审领域；领域确定后才能生成领域化子代理预审 prompt。"
+  - id: remediation-recheck
+    afterStep: independent-review
+    required: true
+    reason: "阻塞或重要评审意见整改后必须复核，review report 不能替代人工审批。"
+    subagentPreReview:
+      exempt: true
+      exemptionKind: post-review-remediation-recheck
+      reason: "该门禁发生在独立子代理评审之后；整改后的新一轮复核必须启动新的 multi-review 运行，避免在同一门禁内形成递归循环。"

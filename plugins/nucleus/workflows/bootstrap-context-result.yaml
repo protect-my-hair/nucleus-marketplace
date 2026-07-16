@@ -1,0 +1,118 @@
+id: bootstrap-context-result
+version: v1
+description: >
+  Contract-only skeleton for Nucleus V2 baseline bootstrap/context/result Skill flow.
+  This file declares artifact graph, gates, approvals, and command policy only.
+  It is not a workflow runner and does not imply business workflow scheduling.
+requiredMode:
+  - pms-driven
+  - standalone-assistant
+  - local-manual
+requiredInputs:
+  - repoRules
+  - workflowRunId
+  - workflowContext
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: true
+  - id: context-candidate
+    kind: context-candidate
+    path: .nucleus/runs/<workflowRunId>/context-candidate.json
+    required: false
+  - id: context-discovery-report
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/context-discovery-report.json
+    required: false
+  - id: context-validation-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/context-validation-gate.json
+    required: true
+  - id: asset-boundary-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/asset-boundary-gate.json
+    required: false
+  - id: blockers
+    kind: blockers
+    path: .nucleus/runs/<workflowRunId>/blockers.json
+    required: false
+  - id: result-package
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+steps:
+  - id: context-discovery
+    skill: nucleus-context
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/context-discovery-report.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - rm -rf
+    reads:
+      - repoRules
+    writes:
+      - context
+      - context-candidate
+      - context-discovery-report
+  - id: context-validation
+    skill: nucleus-context
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/context-validation-gate.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - rm -rf
+    reads:
+      - context
+    writes:
+      - context-validation-gate
+      - asset-boundary-gate
+      - blockers
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/result.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - rm -rf
+    reads:
+      - context
+      - context-validation-gate
+      - blockers
+    writes:
+      - result-package
+manualApprovalPoints:
+  - id: context-fix
+    afterStep: context-validation
+    required: true
+    subagentPreReview:
+      exempt: true
+      exemptionKind: context-completion
+      reason: "该门禁用于补齐缺失上下文；在上下文有效前没有可独立预审的完整材料。"

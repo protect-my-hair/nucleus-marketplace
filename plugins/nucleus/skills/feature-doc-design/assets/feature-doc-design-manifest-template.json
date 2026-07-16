@@ -1,0 +1,17 @@
+﻿{
+  "schemaVersion": "nucleus.feature-doc-design-manifest.v1",
+  "reviewRequired": true,
+  "featureTarget": {
+    "targetType": "mapping-candidate",
+    "featurePath": "docs/features/<domain>/<capability>/feature.md",
+    "exists": false
+  },
+  "changedDocs": [
+    {
+      "path": "docs/features/<domain>/<capability>/feature.md",
+      "kind": "feature-doc",
+      "operation": "create",
+      "reviewRequired": true
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+﻿{
+  "name": "nucleus",
+  "version": "1.2.0",
+  "description": "Nucleus V2 研发流程增强插件，提供需求、特性、开发、测试和交付相关 Skills。",
+  "author": {
+    "name": "protect-my-hair"
+  },
+  "repository": "https://github.com/protect-my-hair/nucleus-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "workflow",
+    "skills",
+    "requirements",
+    "features",
+    "testing",
+    "nucleus"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Nucleus",
+    "shortDescription": "研发流程增强 Skills",
+    "longDescription": "为 Codex 提供 Nucleus 研发流程相关 Skills，支撑需求分析、特性开发、测试验证和交付证据。",
+    "developerName": "protect-my-hair",
+    "category": "Productivity",
+    "capabilities": [
+      "Skills"
+    ],
+    "defaultPrompt": [
+      "使用 Nucleus 分析需求并映射特性",
+      "使用 Nucleus 准备特性开发计划",
+      "使用 Nucleus 生成测试与交付证据"
+    ],
+    "brandColor": "#3B82F6"
+  }
+}

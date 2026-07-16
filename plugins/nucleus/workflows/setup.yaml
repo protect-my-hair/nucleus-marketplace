@@ -1,0 +1,212 @@
+id: setup
+version: v1
+description: >
+  声明 Nucleus 统一 setup 主入口 workflow 契约。该 workflow 面向用户提供一次
+  setup 体验，内部编排 target-repo-setup 与 host-tool-setup，并在总结果中分别记录
+  目标仓库初始化和宿主工具状态。用户主动执行 setup 后默认继续执行安全初始化，
+  只有遇到冲突、越界或用户级配置写入风险时才停下来确认。
+requiredMode:
+  - standalone-assistant
+  - pms-driven
+requiredInputs:
+  - targetRepoPath
+  - workflowRunId
+targetScopes:
+  - managed-block
+  - init-assets
+  - promote-feature
+  - promote-test
+hostScopes:
+  - host-tool-install:gitnexus
+  - host-tool-install:serena
+  - host-tool-install:context7
+  - host-mcp-config:codex:gitnexus
+  - host-mcp-config:claude:gitnexus
+  - host-mcp-config:codex:serena
+  - host-mcp-config:claude:serena
+  - host-mcp-config:codex:context7
+  - host-mcp-config:claude:context7
+  - host-tool-activate:serena
+  - host-tool-index:gitnexus
+  - host-tool-verify
+artifacts:
+  - id: setup-inspect-report
+    displayName: 统一 setup 检查报告
+    displaySummary: 同时汇总目标仓库只读检查和宿主工具只读检查。
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/setup-entry/inspect-report.json
+    required: true
+  - id: setup-plan
+    displayName: 统一 setup 计划
+    displaySummary: 汇总项目检查、宿主工具检查和默认执行动作。
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/setup-entry/setup-plan.json
+    required: true
+  - id: setup-plan-summary
+    displayName: 统一 setup 计划摘要
+    displaySummary: 面向用户说明默认执行动作，明确计划已生成不代表安装成功。
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/setup-entry/setup-plan.md
+    required: true
+  - id: setup-approval
+    displayName: 统一 setup 确认检查项
+    displaySummary: 记录 setup 入口默认确认事实是否匹配当前计划。
+    kind: human-approval
+    path: .nucleus/runs/<workflowRunId>/setup-entry/approval-gate.json
+    required: false
+  - id: setup-apply-report
+    displayName: 统一 setup 执行报告
+    displaySummary: 按 setup 默认动作调用内部能力，并为缺失宿主工具生成安装引导。
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/setup-entry/apply-report.json
+    required: false
+  - id: setup-verify-report
+    displayName: 统一 setup 验证报告
+    displaySummary: 分层验证目标仓库初始化状态和宿主工具真实状态。
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/setup-entry/verify-report.json
+    required: false
+  - id: target-repo-result
+    displayName: 目标仓库初始化结果
+    displaySummary: target-repo-setup 的机器事实源；成功不代表宿主工具成功。
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+  - id: host-tool-result
+    displayName: 宿主工具设置结果
+    displaySummary: host-tool-setup 的机器事实源；只有 verify 通过才表示工具可用。
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/host-tool-setup/result.json
+    required: true
+  - id: setup-result
+    displayName: 统一 setup 运行结果
+    displaySummary: 分别记录目标仓库初始化和宿主工具状态的总机器事实源。
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/setup-entry/result.json
+    required: true
+  - id: setup-summary
+    displayName: 统一 setup 人读摘要
+    displaySummary: 说明完成了什么、还没做什么、是否因冲突或写配置风险停住。
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/setup-entry/summary.md
+    required: true
+steps:
+  - id: inspect-setup
+    displayName: 检查统一 setup 前置状态
+    displaySummary: 同时执行目标仓库只读检查和宿主工具只读检查。
+    nextActionText: 检查通过后生成 setup 计划；setup 会默认继续执行安全初始化。
+    skill: setup-inspect
+    gate: blocking
+    commandPolicy: &readPolicy
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/setup-entry/inspect-report.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - targetRepoPath
+    writes:
+      - setup-inspect-report
+  - id: build-setup-plan
+    displayName: 生成统一 setup 计划
+    displaySummary: 调用内部目标仓库初始化计划和宿主工具计划，生成统一计划。
+    nextActionText: 继续生成默认确认事实并执行安全初始化；计划已生成不代表已经写入或安装。
+    skill: setup-plan
+    gate: human-review
+    commandPolicy:
+      <<: *readPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/setup-entry/setup-plan.json
+    reads:
+      - setup-inspect-report
+    writes:
+      - setup-plan
+      - setup-plan-summary
+      - target-repo-result
+      - host-tool-result
+  - id: approve-setup-plan
+    displayName: 记录统一 setup 默认确认
+    displaySummary: 记录 setup 入口默认确认事实，并拆分给内部 target 与 host 能力。
+    nextActionText: setup 默认继续只代表允许 agent 执行安全初始化，不代表宿主工具已经可用。
+    skill: setup-approval
+    gate: blocking
+    commandPolicy:
+      <<: *readPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/setup-entry/approval-gate.json
+    reads:
+      - setup-plan
+    writes:
+      - setup-approval
+  - id: apply-setup
+    displayName: 执行默认 setup 范围
+    displaySummary: 按 setup 默认动作调用或指引 target-repo-setup 与 host-tool-setup 对应能力。
+    nextActionText: 读取执行报告；缺失宿主工具时当前 agent 先完成 host-tool-plan-review.subagentPreReview 并确认材料可提交人工审查，再继续发起安装确认和执行。
+    skill: setup-apply
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: false
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/setup-entry/apply-report.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+        - npm install
+        - pip install
+        - codex mcp add
+        - claude mcp add
+    reads:
+      - setup-approval
+      - setup-plan
+    writes:
+      - setup-apply-report
+      - target-repo-result
+      - host-tool-result
+  - id: verify-setup
+    displayName: 验证统一 setup 状态
+    displaySummary: 统一验证目标仓库初始化状态和宿主工具真实状态。
+    nextActionText: 宿主工具只有 verify 证据通过才可视为可用。
+    skill: setup-verify
+    gate: blocking
+    commandPolicy:
+      <<: *readPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/setup-entry/verify-report.json
+    reads:
+      - setup-plan
+      - target-repo-result
+      - host-tool-result
+    writes:
+      - setup-verify-report
+      - host-tool-result
+  - id: build-setup-result
+    displayName: 生成统一 setup 结果
+    displaySummary: 生成总 result.json 和 summary.md，并分别记录目标仓库初始化和宿主工具状态。
+    nextActionText: 如果宿主工具仍缺失，当前 agent 不得结束 setup 回复；先完成 host-tool-plan-review.subagentPreReview 并确认材料可提交人工审查，再继续安装确认、执行和 verify。
+    skill: setup-result-build
+    gate: blocking
+    commandPolicy:
+      <<: *readPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/setup-entry/result.json
+    reads:
+      - setup-inspect-report
+      - setup-plan
+      - setup-approval
+      - setup-apply-report
+      - setup-verify-report
+      - target-repo-result
+      - host-tool-result
+    writes:
+      - setup-result
+      - setup-summary
+manualApprovalPoints: []

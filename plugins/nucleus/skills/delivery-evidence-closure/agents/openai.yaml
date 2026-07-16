@@ -1,0 +1,19 @@
+id: delivery-evidence-closure
+name: Delivery Evidence Closure
+description: Builds candidate-only delivery closure and PR/MR draft artifacts from Nucleus V2 evidence.
+implicitInvocation:
+  - delivery closure
+  - evidence closure
+  - pr draft evidence
+toolDependencies:
+  - python3
+  - git
+runtime:
+  entrypoint: scripts/delivery_evidence_closure.py
+  commands:
+    - close
+outputs:
+  - .nucleus/runs/<workflowRunId>/delivery-closure-candidate.json
+  - .nucleus/runs/<workflowRunId>/delivery-closure-candidate.md
+  - .nucleus/runs/<workflowRunId>/pr-mr-description-draft.md
+  - .nucleus/runs/<workflowRunId>/result.json

@@ -1,0 +1,328 @@
+id: feature-development-prepare
+version: v1
+description: >
+  声明特性开发准备阶段的 artifact graph。该文件只描述输入、步骤和 gate，
+  不实现 workflow runner。step.skill 是 V2 symbolic skill id，不表示宿主命令已验证。
+requiredMode:
+  - pms-driven
+  - standalone-assistant
+requiredInputs:
+  - primaryFeature
+  - requirementOrDecompositionArtifact
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: true
+  - id: context-validation-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/context-validation-gate.json
+    required: true
+  - id: primary-feature-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/primary-feature-evidence.json
+    required: true
+  - id: requirement-read-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-read-evidence.json
+    required: true
+  - id: ui-design-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/ui-design-evidence.json
+    required: true
+  - id: development-specs-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/development-specs-evidence.json
+    required: true
+  - id: spec-anchor
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/spec-anchor.json
+    required: true
+  - id: feature-doc-review-notes
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/feature-doc-review-notes.md
+    required: true
+  - id: feature-development-plan
+    kind: feature-development-plan
+    path: .nucleus/runs/<workflowRunId>/feature-development-plan.json
+    required: true
+  - id: feature-development-plan-md
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/feature-development-plan.md
+    required: true
+  - id: feature-development-plan-schema-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/feature-development-plan-schema-gate.json
+    required: true
+  - id: tdd-red-report-expectation
+    kind: test-evidence-expectation
+    path: .nucleus/tests/<workflowRunId>/red-report.json
+    required: false
+  - id: tdd-green-report-expectation
+    kind: test-evidence-expectation
+    path: .nucleus/tests/<workflowRunId>/green-report.json
+    required: false
+  - id: unit-test-report-expectation
+    kind: test-evidence-expectation
+    path: .nucleus/tests/<workflowRunId>/unit-report.json
+    required: true
+  - id: ui-screenshot-report-expectation
+    kind: test-evidence-expectation
+    path: .nucleus/tests/<workflowRunId>/ui-screenshot-report.json
+    required: false
+  - id: feature-development-plan-review-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/feature-development-prepare-gate.json
+    required: true
+  - id: blockers
+    kind: blockers
+    path: .nucleus/runs/<workflowRunId>/blockers.json
+    required: false
+  - id: result-package
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+steps:
+  - id: context-validation
+    skill: nucleus-context-validate
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/context-validation-gate.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - rm -rf
+    reads:
+      - context
+    writes:
+      - context-validation-gate
+  - id: primary-feature-evidence
+    skill: feature-development-prepare
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/primary-feature-evidence.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - rm -rf
+    reads:
+      - context
+      - primaryFeature
+    writes:
+      - primary-feature-evidence
+  - id: requirement-read-evidence
+    skill: feature-development-prepare
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-read-evidence.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - rm -rf
+    reads:
+      - context
+      - requirementOrDecompositionArtifact
+    writes:
+      - requirement-read-evidence
+  - id: ui-design-discovery
+    skill: feature-development-prepare
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/ui-design-evidence.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - rm -rf
+    reads:
+      - context
+      - primaryFeature
+    writes:
+      - ui-design-evidence
+  - id: development-specs-discovery
+    skill: feature-development-prepare
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/development-specs-evidence.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - rm -rf
+    reads:
+      - context
+      - primaryFeature
+    writes:
+      - development-specs-evidence
+  - id: feature-doc-review
+    skill: feature-development-prepare
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/feature-doc-review-notes.md
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - rm -rf
+    reads:
+      - primary-feature-evidence
+      - requirement-read-evidence
+      - ui-design-evidence
+      - development-specs-evidence
+    writes:
+      - feature-doc-review-notes
+  - id: spec-anchor-build
+    skill: feature-development-prepare
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/spec-anchor.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - rm -rf
+    reads:
+      - context
+      - primary-feature-evidence
+      - requirement-read-evidence
+      - ui-design-evidence
+      - development-specs-evidence
+    writes:
+      - spec-anchor
+  - id: feature-development-plan-build
+    skill: feature-development-prepare
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/feature-development-plan.json
+      blocking: false
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - rm -rf
+    reads:
+      - primary-feature-evidence
+      - requirement-read-evidence
+      - ui-design-evidence
+      - development-specs-evidence
+      - spec-anchor
+      - feature-doc-review-notes
+    writes:
+      - feature-development-plan
+      - feature-development-plan-md
+      - feature-development-plan-schema-gate
+    expectedEvidence:
+      - tdd-red-report-expectation
+      - tdd-green-report-expectation
+      - unit-test-report-expectation
+      - ui-screenshot-report-expectation
+  - id: prepare-gate
+    skill: feature-development-prepare
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/feature-development-prepare-gate.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - rm -rf
+    reads:
+      - feature-development-plan
+      - feature-development-plan-md
+      - spec-anchor
+    writes:
+      - feature-development-plan-review-gate
+      - blockers
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/result.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - rm -rf
+    reads:
+      - feature-development-plan-schema-gate
+      - feature-development-plan-review-gate
+      - feature-development-plan
+      - feature-development-plan-md
+      - spec-anchor
+    writes:
+      - result-package
+manualApprovalPoints:
+  - id: feature-development-plan-review
+    afterStep: feature-development-plan-build
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: implementation-plan
+      reviewId: feature-development-plan
+      reviewedArtifacts: [feature-development-plan-md, feature-development-plan, spec-anchor, development-specs-evidence, ui-design-evidence, feature-doc-review-notes]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/feature-development-plan/multi-review-report.json

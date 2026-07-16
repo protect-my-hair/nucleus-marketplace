@@ -1,0 +1,36 @@
+id: requirement-analysis
+name: 需求分析
+description: 先澄清需求本质和接纳成本，关键问题未回答前不估算、不建议接纳。
+collaboratesWith:
+  - requirement-evaluation
+  - requirement-sizing
+implicitInvocation:
+  - 需求分析
+  - 需求 PRD
+  - 接纳建议
+  - 工作量评估
+  - 需求评估
+toolDependencies:
+  - python3
+runtime:
+  entrypoint: scripts/requirement_analysis.py
+  commands:
+    - understand
+    - analyze
+    - ask-next
+    - record-answer
+    - draft-docs
+    - finalize
+outputs:
+  - .nucleus/runs/<workflowRunId>/requirement-analysis/understanding.md
+  - .nucleus/runs/<workflowRunId>/requirement-analysis/clarification-candidate.md
+  - .nucleus/runs/<workflowRunId>/requirement-analysis/clarification-gate.json
+  - .nucleus/runs/<workflowRunId>/requirement-analysis/analysis-package.json
+  - .nucleus/runs/<workflowRunId>/requirement-analysis/workload-estimate.json
+  - .nucleus/runs/<workflowRunId>/requirement-analysis/acceptance-recommendation.json
+  - .nucleus/runs/<workflowRunId>/requirement-analysis/requirement-sizing.json
+  - .nucleus/runs/<workflowRunId>/requirement-analysis/draft-docs-gate.json
+  - .nucleus/runs/<workflowRunId>/requirement-analysis/review-gate.json
+  - docs/requirement/<requirementSlug>/prd.md
+  - docs/requirement/<requirementSlug>/evaluation.md
+  - .nucleus/runs/<workflowRunId>/result.json

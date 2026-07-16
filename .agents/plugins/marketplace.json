@@ -1,0 +1,20 @@
+﻿{
+  "name": "nucleus-marketplace",
+  "interface": {
+    "displayName": "Nucleus Marketplace"
+  },
+  "plugins": [
+    {
+      "name": "nucleus",
+      "source": {
+        "source": "local",
+        "path": "./plugins/nucleus"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

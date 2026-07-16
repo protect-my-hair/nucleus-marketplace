@@ -1,0 +1,316 @@
+id: requirement-analysis
+version: v1
+description: >
+  声明需求分析阶段的 artifact graph。该 workflow 只用于需求澄清、
+  接纳判断和成本评估，不进入需求设计、特性正式拆解、开发计划或测试计划。
+requiredMode:
+  - pms-driven
+  - standalone-assistant
+requiredInputs:
+  - workflowRunId
+  - workspace.repoRoot
+  - mode
+  - requirementArtifactOrStandaloneProblemStatement
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: true
+  - id: input-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/input-evidence.json
+    required: true
+  - id: product-context-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/product-context-evidence.json
+    required: true
+  - id: feature-coverage-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/feature-coverage-evidence.json
+    required: true
+  - id: architecture-context-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/architecture-context-evidence.json
+    required: true
+  - id: implementation-scan-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/implementation-scan-evidence.json
+    required: true
+  - id: asset-boundary-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/asset-boundary-gate.json
+    required: true
+  - id: understanding-candidate
+    kind: requirement-analysis-candidate
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/understanding.md
+    required: true
+  - id: clarification-questions
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/clarification-questions.json
+    required: true
+  - id: clarification-transcript
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/clarification-transcript.md
+    required: true
+  - id: clarification-answers
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/clarification-answers.json
+    required: false
+  - id: clarification-candidate
+    kind: requirement-analysis-candidate
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/clarification-candidate.md
+    required: true
+  - id: clarification-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/clarification-gate.json
+    required: true
+  - id: workload-estimate
+    kind: requirement-analysis-package
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/workload-estimate.json
+    required: false
+  - id: acceptance-recommendation
+    kind: requirement-analysis-package
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/acceptance-recommendation.json
+    required: false
+  - id: analysis-package
+    kind: requirement-analysis-package
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/analysis-package.json
+    required: false
+  - id: artifact-generation-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/artifact-generation-gate.json
+    required: false
+  - id: requirement-sizing-evidence
+    kind: requirement-analysis-package
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/requirement-sizing.json
+    required: false
+  - id: write-plan
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/write-plan.json
+    required: false
+  - id: draft-docs-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/draft-docs-gate.json
+    required: false
+  - id: review-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/review-gate.json
+    required: false
+  - id: finalize-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/finalize-gate.json
+    required: false
+  - id: blockers
+    kind: blockers
+    path: .nucleus/runs/<workflowRunId>/requirement-analysis/blockers.json
+    required: true
+  - id: result-package
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+  - id: human-summary
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/summary.md
+    required: true
+  - id: formal-prd
+    kind: requirement-analysis-formal
+    path: docs/requirement/<requirementSlug>/prd.md
+    required: false
+  - id: formal-evaluation
+    kind: requirement-analysis-formal
+    path: docs/requirement/<requirementSlug>/evaluation.md
+    required: false
+steps:
+  - id: context-validation
+    skill: nucleus-context-validate
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-analysis/context-validation-gate.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context]
+    writes: []
+  - id: requirement-input-resolve
+    skill: requirement-analysis
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-analysis/input-evidence.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context, requirementArtifactOrStandaloneProblemStatement]
+    writes: [input-evidence]
+  - id: product-context-scan
+    skill: requirement-analysis
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-analysis/product-context-evidence.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context, input-evidence]
+    writes: [product-context-evidence, feature-coverage-evidence, architecture-context-evidence, implementation-scan-evidence, asset-boundary-gate]
+  - id: clarification-gap-analysis
+    skill: requirement-analysis
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-analysis/clarification-questions.json
+      blocking: false
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [input-evidence, product-context-evidence, feature-coverage-evidence, architecture-context-evidence, implementation-scan-evidence]
+    writes: [understanding-candidate, clarification-questions, clarification-transcript, clarification-answers, clarification-candidate]
+  - id: clarification-gate
+    skill: requirement-analysis
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-analysis/clarification-gate.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [understanding-candidate, clarification-questions, clarification-answers, clarification-candidate]
+    writes: [clarification-gate, blockers]
+  - id: requirement-evaluation-build
+    skill: requirement-evaluation
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-analysis/analysis-package.json
+      blocking: false
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [clarification-gate, input-evidence, product-context-evidence, feature-coverage-evidence, architecture-context-evidence, implementation-scan-evidence]
+    writes: [workload-estimate, acceptance-recommendation, analysis-package]
+  - id: artifact-generation-gate
+    skill: requirement-analysis
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-analysis/artifact-generation-gate.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [workload-estimate, acceptance-recommendation, analysis-package]
+    writes: [artifact-generation-gate, blockers]
+  - id: requirement-sizing-classification
+    skill: requirement-sizing
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-analysis/requirement-sizing.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [workload-estimate, acceptance-recommendation, analysis-package]
+    writes: [requirement-sizing-evidence]
+  - id: draft-docs
+    skill: requirement-analysis
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: false
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-analysis/draft-docs-gate.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context, artifact-generation-gate, analysis-package, requirement-sizing-evidence]
+    writes: [write-plan, draft-docs-gate, review-gate, formal-prd, formal-evaluation, blockers]
+  - id: review-gate
+    skill: requirement-analysis
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-analysis/review-gate.json
+      blocking: false
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [draft-docs-gate, formal-prd, formal-evaluation]
+    writes: [review-gate, blockers]
+  - id: formal-write-finalize
+    skill: requirement-analysis
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: false
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-analysis/write-plan.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context, review-gate, formal-prd, formal-evaluation, analysis-package]
+    writes: [write-plan, finalize-gate, formal-prd, formal-evaluation]
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/result.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [clarification-gate, artifact-generation-gate, review-gate, blockers]
+    writes: [result-package, human-summary]
+manualApprovalPoints:
+  - id: requirement-analysis-review
+    afterStep: draft-docs
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: requirement-analysis
+      reviewId: requirement-analysis
+      reviewedArtifacts: [formal-prd, formal-evaluation, analysis-package, draft-docs-gate]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/requirement-analysis/multi-review-report.json

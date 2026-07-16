@@ -1,0 +1,15 @@
+id: requirement-sizing
+name: 需求尺寸识别
+description: 在需求分析收尾识别需求尺寸，供需求设计和测试阶段读取设计规模、设计深度和测试深度。
+collaboratesWith:
+  - requirement-analysis
+  - requirement-design
+  - test-generation-execution
+implicitInvocation:
+  - 需求尺寸
+  - 设计规模
+  - 设计深度
+  - 测试深度
+outputs:
+  - .nucleus/runs/<workflowRunId>/requirement-analysis/requirement-sizing.json
+  - docs/requirement/<requirementSlug>/evaluation.md#需求尺寸

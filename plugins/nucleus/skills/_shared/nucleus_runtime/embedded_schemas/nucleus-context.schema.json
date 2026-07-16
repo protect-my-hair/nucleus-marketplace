@@ -1,0 +1,421 @@
+﻿{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-context.schema.json",
+  "title": "Nucleus Context Package",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "mode",
+    "provider",
+    "workspace",
+    "actor",
+    "workflow",
+    "features",
+    "inputArtifacts",
+    "outputExpectations",
+    "plannedWrites",
+    "constraints"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "nucleus.context.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "pms-driven",
+        "local-manual",
+        "standalone-assistant"
+      ]
+    },
+    "provider": {
+      "type": "string",
+      "minLength": 1
+    },
+    "product": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "productId": {
+          "type": "string"
+        },
+        "repoId": {
+          "type": "string"
+        },
+        "repoUrl": {
+          "type": "string"
+        },
+        "defaultBranch": {
+          "type": "string"
+        }
+      }
+    },
+    "workspace": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "projectRoot",
+        "cwd"
+      ],
+      "properties": {
+        "projectRoot": {
+          "type": "string"
+        },
+        "worktreeRoot": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "baseBranch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cwd": {
+          "type": "string"
+        }
+      }
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "displayName",
+        "roles",
+        "humanApprovalRequired"
+      ],
+      "properties": {
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "humanApprovalRequired": {
+          "type": "boolean"
+        }
+      }
+    },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "workflowId",
+        "workflowStep"
+      ],
+      "properties": {
+        "workflowId": {
+          "type": "string"
+        },
+        "workflowStep": {
+          "type": "string"
+        },
+        "pmsState": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "allowedActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "forbiddenActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "requirement": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "requirementId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "dir": {
+          "type": "string"
+        },
+        "artifacts": {
+          "type": "object"
+        },
+        "writePolicy": {
+          "type": "string",
+          "enum": [
+            "read-only",
+            "draft-review-write",
+            "pms-authorized-write"
+          ]
+        }
+      }
+    },
+    "defect": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "defectId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "dir": {
+          "type": "string"
+        },
+        "contextArtifacts": {
+          "type": "array"
+        }
+      }
+    },
+    "version": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "featurePath",
+          "name",
+          "role"
+        ],
+        "properties": {
+          "featurePath": {
+            "type": "string"
+          },
+          "featureId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "impacted",
+              "test-only"
+            ]
+          }
+        }
+      }
+    },
+    "inputArtifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "kind",
+          "path",
+          "required",
+          "readPolicy"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "readPolicy": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "outputExpectations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "kind",
+          "required",
+          "reviewRequired"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "reviewRequired": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "plannedWrites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "path",
+          "kind",
+          "operation",
+          "featurePath",
+          "sourceWorkflowStep"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update",
+              "delete",
+              "read-only"
+            ]
+          },
+          "featurePath": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sourceWorkflowStep": {
+            "type": "string"
+          },
+          "canonicalPath": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "legacyPath": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "physicalPath": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "submitPolicy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sensitiveDataPolicy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "errorPolicy"
+      ],
+      "properties": {
+        "writeBoundaries": {
+          "type": "object"
+        },
+        "qualityGates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "errorPolicy": {
+          "type": "string"
+        },
+        "allowRequirementWrite": {
+          "type": "boolean"
+        },
+        "allowRequirementDraftWrite": {
+          "type": "boolean"
+        },
+        "allowDefectCreation": {
+          "type": "boolean"
+        },
+        "allowPrCreation": {
+          "type": "boolean"
+        },
+        "manualApprovalPoints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

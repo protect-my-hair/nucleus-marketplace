@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-architecture-impact-candidate.schema.json",
+  "title": "Nucleus Architecture Impact Candidate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "candidateOnly",
+    "reviewRequired",
+    "featurePath",
+    "scope",
+    "impactCompleteness",
+    "sourceEvidenceRefs",
+    "impactedFeatures",
+    "impactedCode",
+    "testStrategy",
+    "riskLevel",
+    "reviewChecklist",
+    "blockers",
+    "decision"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "nucleus.architecture-impact-candidate.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "candidateOnly": {
+      "const": true
+    },
+    "reviewRequired": {
+      "const": true
+    },
+    "featurePath": {
+      "type": "string",
+      "pattern": "^docs/features/(?!.*\\.\\.)[A-Za-z0-9._/-]+/feature\\.md$"
+    },
+    "scope": {
+      "enum": [
+        "docs-only",
+        "code-impact",
+        "test-impact",
+        "cross-feature",
+        "cross-system"
+      ]
+    },
+    "impactCompleteness": {
+      "enum": [
+        "verifiedByEvidence",
+        "candidateByDocsOnly",
+        "blockedMissingEvidence"
+      ]
+    },
+    "sourceEvidenceRefs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidenceRef"
+      }
+    },
+    "impactedFeatures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "featurePath",
+          "evidenceRefs",
+          "confidence",
+          "reviewOwner"
+        ],
+        "properties": {
+          "featurePath": {
+            "type": "string",
+            "pattern": "^docs/features/(?!.*\\.\\.)[A-Za-z0-9._/-]+/feature\\.md$"
+          },
+          "evidenceRefs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/evidenceRef"
+            }
+          },
+          "confidence": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "reviewOwner": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "impactedCode": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sourcePath",
+          "symbol",
+          "evidenceRefs",
+          "impactType"
+        ],
+        "properties": {
+          "sourcePath": {
+            "type": "string",
+            "pattern": "^(?!/)(?!.*\\.\\.)(?!\\.autocode/)(?!\\.claude/notepads/)(?!docs/bugfix/)[A-Za-z0-9._/-]+$"
+          },
+          "symbol": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidenceRefs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/evidenceRef"
+            }
+          },
+          "impactType": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "testStrategy": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "featurePath",
+          "testPath",
+          "strategy",
+          "required"
+        ],
+        "properties": {
+          "featurePath": {
+            "type": "string",
+            "pattern": "^docs/features/(?!.*\\.\\.)[A-Za-z0-9._/-]+/feature\\.md$"
+          },
+          "testPath": {
+            "type": "string",
+            "pattern": "^(tests/|\\.nucleus/tests/)(?!.*\\.\\.)[A-Za-z0-9._/-]+$"
+          },
+          "strategy": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "riskLevel": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
+    },
+    "reviewChecklist": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reviewerRole",
+          "focus",
+          "mustConfirm"
+        ],
+        "properties": {
+          "reviewerRole": {
+            "type": "string",
+            "minLength": 1
+          },
+          "focus": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mustConfirm": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/blocker"
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "humanReviewRequired",
+        "nextActions"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "NEEDS_HUMAN_REVIEW",
+            "FAILED_BLOCKED"
+          ]
+        },
+        "humanReviewRequired": {
+          "type": "boolean"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "evidenceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "toolSource",
+        "featurePath",
+        "reportPath",
+        "reportSha256"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "code-facts",
+            "gitnexus",
+            "serena",
+            "yog",
+            "static-analyzer",
+            "knowledge-verify",
+            "guard-report"
+          ]
+        },
+        "toolSource": {
+          "enum": [
+            "gitnexus",
+            "serena",
+            "yog",
+            "static-analyzer",
+            "knowledge-index-verify",
+            "worktree-provider-guard"
+          ]
+        },
+        "featurePath": {
+          "type": "string",
+          "pattern": "^docs/features/(?!.*\\.\\.)[A-Za-z0-9._/-]+/feature\\.md$"
+        },
+        "reportPath": {
+          "type": "string",
+          "pattern": "^\\.nucleus/runs/[A-Za-z0-9._-]+/(knowledge/tool-evidence|architecture/evidence|architecture|guards)/(?!.*\\.\\.)[A-Za-z0-9._/-]+\\.json$"
+        },
+        "reportSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "blocker": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "code",
+        "severity",
+        "message",
+        "impact",
+        "evidence",
+        "recovery",
+        "ownerRole"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "impact": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recovery": {
+          "type": "string"
+        },
+        "ownerRole": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

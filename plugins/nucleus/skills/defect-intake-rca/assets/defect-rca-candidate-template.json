@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "nucleus.defect-rca-candidate.v1",
+  "workflowRunId": "<workflowRunId>",
+  "candidateOnly": true,
+  "reviewRequired": true,
+  "sourceContextPath": ".nucleus/context/<workflowRunId>.json",
+  "candidatePath": ".nucleus/runs/<workflowRunId>/defects/rca-candidate.json",
+  "defectId": "<defectId>",
+  "stage": "rca",
+  "featurePath": "docs/features/<feature>/feature.md",
+  "sourceDefectContextArtifacts": [],
+  "intakeQuality": {
+    "status": "complete",
+    "score": 4,
+    "requiredEvidence": {},
+    "blockingGaps": [],
+    "nonBlockingGaps": []
+  },
+  "rcaHypotheses": [],
+  "evidenceGaps": [],
+  "reviewChecklist": [],
+  "sessionBinding": {
+    "provider": "codex",
+    "workflowStep": "rca",
+    "bindingStatus": "notRequired",
+    "nativeSessionId": null,
+    "nativeVersion": null,
+    "transcriptPath": null,
+    "transcriptSha256": null,
+    "eventFormatVersion": null,
+    "isCompleted": false,
+    "unavailableReason": null,
+    "notRequiredReason": "standalone/local defect intake workflow baseline does not require native session binding."
+  },
+  "nonFacts": [
+    "This candidate requires rca-review.subagentPreReview and 材料可提交人工审查 before human review may confirm root cause.",
+    "This candidate does not modify source code or tests.",
+    "This candidate does not create, close, or update PMS defects.",
+    "This candidate does not create PR/MR, commit, push, run regression, or mark the defect fixed."
+  ]
+}

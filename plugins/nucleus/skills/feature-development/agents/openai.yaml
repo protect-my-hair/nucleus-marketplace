@@ -1,0 +1,17 @@
+id: feature-development
+name: Feature Development
+description: Build and validate task/todo orchestration evidence for human-gated Nucleus feature development.
+implicitInvocation:
+  - feature development
+  - 特性开发
+  - task orchestration
+toolDependencies:
+  - python3
+runtime:
+  entrypoint: scripts/feature_development.py
+  commands:
+    - build-task-list
+    - validate-task-list
+outputs:
+  - .nucleus/runs/<workflowRunId>/feature-development/tasks.json
+  - .nucleus/runs/<workflowRunId>/feature-development/tasks.md

@@ -1,0 +1,81 @@
+id: worktree-provider-guard
+version: "0.5"
+requiredMode:
+  - pms-driven
+  - local-manual
+  - standalone-assistant
+requiredInputs:
+  - context
+  - workspace
+  - planned-writes
+artifacts:
+  - id: guard-report
+    kind: worktree-provider-guard-report
+    path: ".nucleus/runs/<workflowRunId>/guards/worktree-provider-guard-report.json"
+    required: true
+  - id: provider-health-report
+    kind: provider-health-report
+    path: ".nucleus/runs/<workflowRunId>/guards/provider-health-report.json"
+    required: true
+  - id: result-package
+    kind: result-package
+    path: ".nucleus/runs/<workflowRunId>/result.json"
+    required: true
+steps:
+  - id: context-workspace-read
+    skill: worktree-provider-guard
+    gate: blocking
+    reads: [context, workspace, planned-writes]
+    writes: [guard-report]
+    commandPolicy: &contractOnly
+      command: null
+      cwd: "<repoRoot>"
+      readOnly: true
+      timeoutSeconds: 120
+      envAllowlist: []
+      reportPath: ".nucleus/runs/<workflowRunId>/guards/worktree-provider-guard-report.json"
+      blocking: true
+      allowlist: []
+      denylist: ["git reset", "git clean", "git checkout", "git switch", "git commit", "git push"]
+  - id: path-boundary-check
+    skill: worktree-provider-guard
+    gate: blocking
+    reads: [context, planned-writes]
+    writes: [guard-report]
+    commandPolicy: *contractOnly
+  - id: worktree-dirty-check
+    skill: worktree-provider-guard
+    gate: blocking
+    reads: [context, workspace, planned-writes]
+    writes: [guard-report]
+    commandPolicy: *contractOnly
+  - id: provider-health-check
+    skill: worktree-provider-guard
+    gate: blocking
+    reads: [context]
+    writes: [provider-health-report]
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: ".nucleus/runs/<workflowRunId>/guards/provider-health-report.json"
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    reads: [guard-report, provider-health-report]
+    writes: [result-package]
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: ".nucleus/runs/<workflowRunId>/result.json"
+manualApprovalPoints:
+  - id: guard-human-review
+    afterStep: worktree-dirty-check
+    required: true
+    reason: "高风险写操作或 worktree/dirty/provider/session gate 需要先完成 guard-human-review.subagentPreReview 并确认材料可提交人工审查，再请求人工复核。"
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: worktree-provider-guard
+      reviewId: worktree-provider-guard
+      reviewedArtifacts: [guard-report, provider-health-report]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/worktree-provider-guard/multi-review-report.json

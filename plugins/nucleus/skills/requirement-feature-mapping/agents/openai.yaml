@@ -1,0 +1,17 @@
+id: requirement-feature-mapping
+name: Requirement Feature Mapping
+description: Builds candidate-only requirement to feature mapping artifacts from Nucleus V2 context.
+implicitInvocation:
+  - requirement feature mapping
+  - requirement to feature
+  - feature mapping candidate
+toolDependencies:
+  - python3
+runtime:
+  entrypoint: scripts/requirement_feature_mapping.py
+  commands:
+    - map
+outputs:
+  - .nucleus/runs/<workflowRunId>/requirement-feature-mapping-candidate.json
+  - .nucleus/runs/<workflowRunId>/requirement-feature-mapping-candidate.md
+  - .nucleus/runs/<workflowRunId>/result.json

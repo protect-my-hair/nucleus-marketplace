@@ -1,0 +1,3 @@
+﻿name: worktree-provider-guard
+description: Nucleus V2 packaged Skill for pre-write worktree, dirty, session, and provider guard.
+entrypoint: skills/worktree-provider-guard/SKILL.md

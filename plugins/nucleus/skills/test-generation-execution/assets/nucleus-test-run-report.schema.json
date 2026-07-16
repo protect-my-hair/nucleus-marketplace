@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-test-run-report.schema.json",
+  "title": "Nucleus Test Run Report",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "featurePath",
+    "level",
+    "status",
+    "command",
+    "exitCode",
+    "startedAt",
+    "finishedAt",
+    "reportPath",
+    "generatedOrModifiedTests",
+    "rawReports",
+    "summary",
+    "stdoutTail",
+    "stderrTail",
+    "blockers",
+    "defectArtifacts",
+    "nonDefectPolicy"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "nucleus.test-run-report.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "featurePath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/feature\\.md$"
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "unit",
+        "api",
+        "integration"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "passed",
+        "failed",
+        "blocked"
+      ]
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "argv",
+        "cwd"
+      ],
+      "properties": {
+        "argv": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "cwd": {
+          "type": "string"
+        }
+      }
+    },
+    "exitCode": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "startedAt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "finishedAt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reportPath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/tests/[^/]+/(unit|api|integration)-report\\.json$"
+    },
+    "generatedOrModifiedTests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "path",
+          "featurePath",
+          "operation"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(?!.*(^|/)\\.\\.(/|$))tests/[^\\s]*$"
+          },
+          "featurePath": {
+            "type": "string",
+            "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/feature\\.md$"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update"
+            ]
+          }
+        }
+      }
+    },
+    "rawReports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/tests/[^\\s]*$"
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "total",
+        "passed",
+        "failed",
+        "skipped"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "stdoutTail": {
+      "type": "string"
+    },
+    "stderrTail": {
+      "type": "string"
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "message",
+          "evidence"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "defectArtifacts": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "nonDefectPolicy": {
+      "type": "string",
+      "const": "non-version-test-failure-does-not-create-defect"
+    }
+  }
+}

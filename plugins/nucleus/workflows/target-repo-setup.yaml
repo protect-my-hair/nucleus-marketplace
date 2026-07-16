@@ -1,0 +1,411 @@
+id: target-repo-setup
+version: v1
+description: >
+  声明目标产品仓库初始化的基础 workflow 契约。该文件描述
+  产物关系、人工审批点和安全命令策略（command policy）；真实本地执行由
+  skills/target-repo-setup/scripts/target_repo_setup.py 的显式子命令承载。
+  本 workflow 只初始化目标仓库资产、候选产物、审批后仓库写入和 .ac 运行证据。
+requiredMode:
+  - standalone-assistant
+  - pms-driven
+requiredInputs:
+  - targetRepoPath
+  - workflowRunId
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: false
+    stage: run-artifact
+    requiredWhen: contextProvided
+  - id: target-repo-preflight
+    kind: quality-gate
+    path: external:target-repo-preflight.json
+    required: true
+    stage: run-artifact
+  - id: target-repo-preflight-gate
+    displayName: 目标仓库只读检查结果
+    displaySummary: 消费目标仓库外部的只读检查报告，并把可恢复的检查结果写入本次运行目录。
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/setup/target-repo-preflight-gate.json
+    required: true
+    stage: run-artifact
+  - id: setup-plan
+    displayName: 目标仓库初始化计划
+    displaySummary: 列出将生成的运行证据、候选产物和审批后才允许写入的目标文件。
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/setup/setup-plan.json
+    required: true
+    stage: run-artifact
+  - id: setup-plan-review
+    kind: human-approval
+    path: .nucleus/runs/<workflowRunId>/setup/setup-plan-review.md
+    required: false
+    stage: run-artifact
+    requiredWhen: humanApprovalProvided
+  - id: managed-block-diff
+    displayName: 仓库规则块候选差异
+    displaySummary: 展示 AGENTS.md 中 Nucleus 管理规则块的候选变更；先完成 setup-plan-review.subagentPreReview 并确认材料可提交人工审查，再供人工确认。
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/setup/managed-block-diff.md
+    required: true
+    stage: run-artifact
+  - id: managed-block-write-report
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/setup/managed-block-write-report.json
+    required: false
+    stage: approved-setup
+    requiredWhen: setupPlanApproved
+  - id: asset-initializer-report
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/setup/asset-initializer-report.json
+    required: false
+    stage: approved-setup
+    requiredWhen: setupPlanApproved
+  - id: spec-rules
+    displayName: 开发规范规则模板
+    displaySummary: 在 init-assets 审批后写入缺失的 docs/specs/** 默认规范模板；已有规范文件不覆盖。
+    kind: repo-asset
+    path: docs/specs/**
+    required: false
+    stage: approved-setup
+    requiredWhen: setupPlanApproved
+  - id: template-candidates
+    displayName: 模板候选产物
+    displaySummary: 生成待评审的特性、测试、需求边界说明和 docs/specs 规范模板候选内容，尚未正式写入产品资产。
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/setup/template-candidates/
+    required: false
+    stage: run-artifact
+  - id: feature-skeleton
+    kind: repo-asset
+    path: docs/features/<featurePath>/feature.md
+    required: false
+    stage: formal-promotion
+    requiredWhen: featureCandidatePromoted
+  - id: test-skeleton
+    kind: repo-asset
+    path: tests/<testPath>
+    required: false
+    stage: formal-promotion
+    requiredWhen: testCandidatePromoted
+  - id: feature-promotion-report
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/setup/feature-promotion-report.json
+    required: false
+    stage: formal-promotion
+    requiredWhen: featureCandidatePromoted
+  - id: test-promotion-report
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/setup/test-promotion-report.json
+    required: false
+    stage: formal-promotion
+    requiredWhen: testCandidatePromoted
+  - id: setup-result
+    displayName: 初始化步骤结果
+    displaySummary: 汇总本次初始化步骤状态、变更文件、阻塞项和下一步动作。
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/setup/setup-result.json
+    required: true
+    stage: run-artifact
+  - id: result-package
+    displayName: 运行结果包
+    displaySummary: 面向 PMS 和自动化读取的 result.json 机器事实源，同时由 summary.md 提供人读摘要。
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+    stage: run-artifact
+steps:
+  - id: target-repo-preflight
+    displayName: 执行目标仓库只读检查
+    displaySummary: 仅读取目标仓库边界、Git 状态和风险路径，原始报告写在目标仓库外部。
+    nextActionText: 检查通过后，把外部报告交给 normalize-preflight 生成本次运行证据。
+    stage: run-artifact
+    skill: target-repo-preflight-run
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: external:target-repo-preflight.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - targetRepoPath
+    writes:
+      - target-repo-preflight
+  - id: target-repo-preflight-gate
+    displayName: 归一化只读检查结果
+    displaySummary: 把外部只读检查报告（preflight）转换成本次运行目录中的检查项和阻塞项。
+    nextActionText: 若检查通过，继续生成初始化计划；若阻塞，先处理阻塞项。
+    stage: run-artifact
+    skill: target-repo-preflight-consume
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/setup/target-repo-preflight-gate.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - target-repo-preflight
+    writes:
+      - target-repo-preflight-gate
+  - id: setup-plan
+    displayName: 生成初始化计划
+    displaySummary: 生成 setup-plan.json 和 managed-block-diff.md，说明哪些只是运行证据，哪些需要审批后写入。
+    nextActionText: 先按 setup-plan-review.subagentPreReview 预审 setup-plan.json 与 managed-block-diff.md；材料可提交人工审查后，再提供审批事实。
+    stage: run-artifact
+    skill: target-repo-setup-plan
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/setup/setup-plan.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - target-repo-preflight
+      - target-repo-preflight-gate
+    writes:
+      - setup-plan
+      - managed-block-diff
+  - id: setup-plan-review
+    displayName: 预审通过后人工确认初始化计划
+    displaySummary: 先完成 setup-plan-review.subagentPreReview 并确认材料可提交人工审查，再由人工确认审批范围；未确认前不得写 AGENTS.md、docs/features/** 或 tests/**。
+    nextActionText: 审批事实必须明确 approvedScopes，runtime 才能执行对应写入子命令。
+    stage: run-artifact
+    skill: human-setup-plan-review
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/setup/setup-plan-review.md
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - setup-plan
+      - managed-block-diff
+    writes:
+      - setup-plan-review
+  - id: managed-block-write
+    stage: approved-setup
+    skill: managed-block-writer
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: false
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/setup/managed-block-write-report.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - setup-plan-review
+      - setup-plan
+    writes:
+      - managed-block-write-report
+  - id: asset-initializer
+    stage: approved-setup
+    skill: target-repo-asset-initializer
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: false
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/setup/asset-initializer-report.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - setup-plan-review
+      - setup-plan
+    writes:
+      - asset-initializer-report
+      - spec-rules
+  - id: template-candidates
+    displayName: 生成模板候选产物
+    displaySummary: 生成待评审的特性/测试/需求边界候选内容，不替目标仓库选择正式路径。
+    nextActionText: 由目标仓库特性树评审给出目标路径（targetPath）后，才能单独提升候选产物。
+    stage: run-artifact
+    skill: target-repo-template-candidates
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: false
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/setup/template-candidates/index.json
+      blocking: false
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - setup-plan-review
+      - setup-plan
+    writes:
+      - template-candidates
+  - id: setup-result
+    displayName: 汇总初始化结果
+    displaySummary: 汇总当前状态、变更文件、阻塞项和下一步动作，供 result package 使用。
+    nextActionText: 查看 summary.md 获取人读摘要；需要机器事实时读取 result.json。
+    stage: run-artifact
+    skill: setup-result-build
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/setup/setup-result.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - target-repo-preflight-gate
+      - setup-plan
+      - managed-block-diff
+      - template-candidates
+    writes:
+      - setup-result
+  - id: feature-skeleton-promotion
+    stage: formal-promotion
+    skill: target-repo-feature-skeleton-promoter
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: false
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/setup/feature-promotion-report.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - setup-plan-review
+      - template-candidates
+    writes:
+      - feature-skeleton
+      - feature-promotion-report
+  - id: test-skeleton-promotion
+    stage: formal-promotion
+    skill: target-repo-test-skeleton-promoter
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: false
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/setup/test-promotion-report.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - setup-plan-review
+      - template-candidates
+    writes:
+      - test-skeleton
+      - test-promotion-report
+  - id: result-package
+    displayName: 生成运行结果包
+    displaySummary: 生成 result.json 机器事实源，并配套生成 summary.md 供人工阅读。
+    nextActionText: 先读 summary.md 决定下一步；自动化系统继续读取 result.json。
+    stage: run-artifact
+    skill: result-package-build
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/result.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - target-repo-preflight-gate
+      - setup-result
+    writes:
+      - result-package
+manualApprovalPoints:
+  - id: setup-plan-review
+    afterStep: setup-plan
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: setup-plan
+      reviewId: target-repo-setup-plan
+      reviewedArtifacts: [setup-plan, managed-block-diff, target-repo-preflight-gate]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/target-repo-setup-plan/multi-review-report.json
+  - id: template-candidate-review
+    afterStep: template-candidates
+    required: false
+    requiredWhen: promotingCandidateToFormalAsset
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: feature-design
+      reviewId: template-candidate
+      reviewedArtifacts: [template-candidates, setup-plan, managed-block-diff]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/template-candidate/multi-review-report.json

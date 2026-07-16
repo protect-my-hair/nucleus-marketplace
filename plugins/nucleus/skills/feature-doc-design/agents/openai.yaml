@@ -1,0 +1,18 @@
+id: feature-doc-design
+name: Feature Doc Design
+description: Writes reviewable feature documents under docs/features from an Nucleus V2 context package.
+implicitInvocation:
+  - feature doc design
+  - feature design review
+  - feature documentation delta
+toolDependencies:
+  - python3
+runtime:
+  entrypoint: scripts/feature_doc_design.py
+  commands:
+    - design
+outputs:
+  - docs/features/**/feature.md
+  - docs/features/**/design/*.md
+  - .nucleus/runs/<workflowRunId>/feature-doc-design-write-manifest.json
+  - .nucleus/runs/<workflowRunId>/result.json

@@ -1,0 +1,7 @@
+{
+  "schemaVersion": "nucleus.delivery-closure-candidate.v1",
+  "candidateOnly": true,
+  "reviewRequired": true,
+  "closureStatus": "NEEDS_HUMAN_REVIEW",
+  "prMrDescriptionDraftPath": ".nucleus/runs/<workflowRunId>/pr-mr-description-draft.md"
+}

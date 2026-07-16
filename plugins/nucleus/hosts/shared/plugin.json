@@ -1,0 +1,26 @@
+﻿{
+  "schemaVersion": "nucleus.host-config.v1",
+  "plugin": {
+    "name": "nucleus",
+    "version": "1.2.0",
+    "description": "Nucleus V2 研发流程增强插件，提供需求、特性、开发、测试和交付相关 Skills。",
+    "author": {
+      "name": "protect-my-hair",
+      "url": "https://github.com/protect-my-hair/nucleus-marketplace"
+    },
+    "repository": "https://github.com/protect-my-hair/nucleus-marketplace",
+    "license": "MIT",
+    "keywords": [
+      "workflow",
+      "skills",
+      "requirements",
+      "features",
+      "testing",
+      "nucleus"
+    ],
+    "supportedHosts": [
+      "claude-code",
+      "codex"
+    ]
+  }
+}

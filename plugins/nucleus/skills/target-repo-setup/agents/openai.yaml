@@ -1,0 +1,6 @@
+﻿interface:
+  display_name: "目标仓库初始化"
+  short_description: "初始化 Nucleus V2 目标仓库骨架"
+  default_prompt: "使用 $target-repo-setup 为当前目标仓库生成 Nucleus V2 初始化计划；进入人工审批前必须先完成 setup-plan-review.subagentPreReview 并确认材料可提交人工审查；未审批前只写 .ac 运行证据和候选产物。"
+policy:
+  allow_implicit_invocation: true

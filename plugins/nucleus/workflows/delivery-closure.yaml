@@ -1,0 +1,182 @@
+id: delivery-closure
+version: v1
+description: >
+  声明交付证据收口阶段的 artifact graph。该文件是 contract-only workflow，
+  不实现 workflow runner，也不声明宿主命令可调度业务 Skill。
+requiredMode:
+  - pms-driven
+  - standalone-assistant
+  - local-manual
+requiredInputs:
+  - workflowRunId
+  - workspace.repoRoot
+  - context
+  - priorResultPackage
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: true
+  - id: prior-result-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/prior-result-evidence.json
+    required: true
+  - id: quality-gate-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/quality-gate-evidence.json
+    required: true
+  - id: test-report-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/test-report-evidence.json
+    required: true
+  - id: change-attribution-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/change-attribution-evidence.json
+    required: true
+  - id: spec-compliance-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/spec-compliance-evidence.json
+    required: true
+  - id: delivery-closure-candidate-json
+    kind: delivery-closure-candidate
+    path: .nucleus/runs/<workflowRunId>/delivery-closure-candidate.json
+    required: true
+  - id: delivery-closure-candidate-md
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/delivery-closure-candidate.md
+    required: true
+  - id: pr-mr-description-draft
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/pr-mr-description-draft.md
+    required: true
+  - id: closure-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/closure-gate.json
+    required: true
+  - id: blockers
+    kind: blockers
+    path: .nucleus/runs/<workflowRunId>/blockers.json
+    required: false
+  - id: result-package
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+steps:
+  - id: context-validation
+    skill: nucleus-context-validate
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/context-validation-gate.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context]
+    writes: []
+  - id: prior-result-read
+    skill: delivery-evidence-closure
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/prior-result-evidence.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context, priorResultPackage]
+    writes: [prior-result-evidence]
+  - id: evidence-collect
+    skill: delivery-evidence-closure
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/test-report-evidence.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [prior-result-evidence]
+    writes: [quality-gate-evidence, test-report-evidence, spec-compliance-evidence]
+  - id: change-attribution-check
+    skill: delivery-evidence-closure
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/change-attribution-evidence.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context, prior-result-evidence]
+    writes: [change-attribution-evidence, blockers]
+  - id: closure-candidate-build
+    skill: delivery-evidence-closure
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/delivery-closure-candidate.json
+      blocking: false
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [quality-gate-evidence, test-report-evidence, spec-compliance-evidence, change-attribution-evidence]
+    writes: [delivery-closure-candidate-json, delivery-closure-candidate-md, pr-mr-description-draft]
+  - id: human-review-required
+    skill: delivery-evidence-closure
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/closure-gate.json
+      blocking: false
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [delivery-closure-candidate-json, pr-mr-description-draft]
+    writes: [closure-gate, blockers]
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/result.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [closure-gate, blockers]
+    writes: [result-package]
+manualApprovalPoints:
+  - id: delivery-closure-review
+    afterStep: closure-candidate-build
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: delivery-evidence
+      reviewId: delivery-closure
+      reviewedArtifacts: [delivery-closure-candidate-json, delivery-closure-candidate-md, spec-compliance-evidence, pr-mr-description-draft]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/delivery-closure/multi-review-report.json

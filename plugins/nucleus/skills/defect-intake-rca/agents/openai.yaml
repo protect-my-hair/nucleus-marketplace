@@ -1,0 +1,20 @@
+id: defect-intake-rca
+name: Defect Intake RCA
+description: Builds candidate-only defect intake quality and RCA evidence from Nucleus V2 context packages.
+implicitInvocation:
+  - defect intake rca
+  - defect root cause analysis
+  - rca candidate
+  - 缺陷根因分析
+  - 缺陷受理质量评估
+toolDependencies:
+  - python3
+runtime:
+  entrypoint: scripts/defect_intake_rca.py
+  commands:
+    - analyze
+outputs:
+  - .nucleus/runs/<workflowRunId>/defects/intake-quality.json
+  - .nucleus/runs/<workflowRunId>/defects/rca-candidate.json
+  - .nucleus/runs/<workflowRunId>/defects/review-checklist.md
+  - .nucleus/runs/<workflowRunId>/result.json

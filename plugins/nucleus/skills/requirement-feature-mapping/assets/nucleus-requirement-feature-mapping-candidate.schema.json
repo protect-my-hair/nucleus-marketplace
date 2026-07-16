@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-requirement-feature-mapping-candidate.schema.json",
+  "title": "Nucleus Requirement Feature Mapping Candidate",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "candidateOnly",
+    "reviewRequired",
+    "sourceContextPath",
+    "requirementInput",
+    "requirementSummary",
+    "featureScan",
+    "featureMatches",
+    "featureGaps",
+    "featureDeltaProposal",
+    "candidateFeaturePath",
+    "clarificationQuestions",
+    "reviewChecklist",
+    "nonFacts"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "nucleus.requirement-feature-mapping-candidate.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "candidateOnly": {
+      "type": "boolean",
+      "const": true
+    },
+    "reviewRequired": {
+      "type": "boolean",
+      "const": true
+    },
+    "sourceContextPath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/context/[^/]+\\.json$"
+    },
+    "requirementInput": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "kind",
+        "source",
+        "readPolicy"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "readPolicy": {
+          "type": "string",
+          "const": "read-only"
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "requirementSummary": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "title",
+        "problem",
+        "desiredOutcome"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "problem": {
+          "type": "string"
+        },
+        "desiredOutcome": {
+          "type": "string"
+        }
+      }
+    },
+    "featureScan": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "scannedPaths",
+        "candidateCount"
+      ],
+      "properties": {
+        "scannedPaths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/feature\\.md$"
+          }
+        },
+        "candidateCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "featureMatches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "featurePath",
+          "matchType",
+          "reason"
+        ],
+        "properties": {
+          "featurePath": {
+            "type": "string",
+            "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/feature\\.md$"
+          },
+          "matchType": {
+            "type": "string",
+            "enum": [
+              "existing-primary",
+              "partial",
+              "none"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "featureGaps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "featureDeltaProposal": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "action",
+        "candidateFeaturePath",
+        "rationale"
+      ],
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "reuse-existing",
+            "extend-existing",
+            "create-candidate-feature"
+          ]
+        },
+        "candidateFeaturePath": {
+          "type": "string",
+          "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/feature\\.md$"
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "candidateFeaturePath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/feature\\.md$"
+    },
+    "clarificationQuestions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reviewChecklist": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "nonFacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

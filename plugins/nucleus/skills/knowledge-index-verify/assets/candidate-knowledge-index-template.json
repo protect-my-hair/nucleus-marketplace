@@ -1,0 +1,9 @@
+﻿{
+  "schemaVersion": "nucleus.knowledge-index-candidate.v1",
+  "workflowRunId": "<workflowRunId>",
+  "generatedAt": "<iso8601>",
+  "candidateOnly": true,
+  "productionIndexPath": "docs/knowledge-index.json",
+  "features": [],
+  "gaps": []
+}

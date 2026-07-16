@@ -1,0 +1,29 @@
+{
+  "satisfaction": {
+    "productFit": "partial-fit",
+    "coverageLevel": "medium",
+    "existingCoverage": []
+  },
+  "gaps": [],
+  "fulfillmentPath": [],
+  "lightweightTechnicalPath": [],
+  "workload": {
+    "unit": "person-day",
+    "optimistic": 0,
+    "likely": 0,
+    "pessimistic": 0,
+    "confidence": "medium",
+    "confidenceReason": "",
+    "technicalSpike": {
+      "needed": false,
+      "reason": ""
+    },
+    "items": [],
+    "risks": []
+  },
+  "risks": [],
+  "confidence": {
+    "level": "medium",
+    "reason": ""
+  }
+}

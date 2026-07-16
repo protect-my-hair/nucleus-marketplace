@@ -1,0 +1,10 @@
+name: requirement-decomposition
+description: Generate feature-level decomposition candidates from selected requirement solution artifacts.
+entrypoint: skills/requirement-decomposition/SKILL.md
+inputs:
+  - .nucleus/context/<workflowRunId>.json
+  - docs/requirement/**/design.md
+  - .nucleus/runs/<workflowRunId>/requirement-solution-design/solution-candidates.json
+outputs:
+  - .nucleus/runs/<workflowRunId>/requirement-decomposition/**
+approvalRequired: true

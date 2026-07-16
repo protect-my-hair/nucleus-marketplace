@@ -1,0 +1,10 @@
+﻿name: result-package-build
+description: Build Nucleus V2 schema-valid result packages from context, gate reports, blockers, and step status.
+version: v0.1.0
+capabilities:
+  - result-package-build
+  - blocker-result-build
+constraints:
+  - no-root-harness-import
+  - no-pms-writeback
+  - no-git-submit

@@ -1,0 +1,712 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-requirement-analysis-package.schema.json",
+  "title": "Nucleus Requirement Analysis Package",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "mode",
+    "candidateOnly",
+    "reviewRequired",
+    "requirementSlug",
+    "prd",
+    "clarification",
+    "clarificationAudit",
+    "evaluation",
+    "satisfaction",
+    "workload",
+    "acceptanceRecommendation",
+    "informationSufficiency",
+    "evidenceRefs"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "nucleus.requirement-analysis-package.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "pms-driven",
+        "standalone-assistant"
+      ]
+    },
+    "candidateOnly": {
+      "type": "boolean"
+    },
+    "reviewRequired": {
+      "type": "boolean",
+      "const": true
+    },
+    "sourceContextPath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/context/[^/]+\\.json$"
+    },
+    "requirementId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "requirementSlug": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+    },
+    "prd": {
+      "type": "object",
+      "required": [
+        "title",
+        "summary",
+        "targetUsers",
+        "problem",
+        "scenarios",
+        "scope",
+        "acceptanceCriteria"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "targetUsers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "problem": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scenarios": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "scope": {
+          "type": "object",
+          "required": [
+            "inScope",
+            "outOfScope",
+            "unknowns"
+          ],
+          "properties": {
+            "inScope": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "outOfScope": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "unknowns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "acceptanceCriteria": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "clarification": {
+      "type": "object",
+      "required": [
+        "status",
+        "questions",
+        "selfResolvedFacts"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "needs-more-input",
+            "blocked"
+          ]
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "question",
+              "why",
+              "recommendedAnswer",
+              "status"
+            ],
+            "properties": {
+              "question": {
+                "type": "string",
+                "minLength": 1
+              },
+              "why": {
+                "type": "string",
+                "minLength": 1
+              },
+              "recommendedAnswer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "dimensionId": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              "pushUntil": {
+                "type": "string",
+                "minLength": 1
+              },
+              "redFlags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "goodEnoughCriteria": {
+                "type": "string",
+                "minLength": 1
+              },
+              "followUpPrompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "riskDimensions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "business-scope",
+                    "solution-unknowns",
+                    "dependency-surface",
+                    "data-impact",
+                    "permission-stability",
+                    "review-risk"
+                  ]
+                }
+              },
+              "designInputNeeded": {
+                "type": "string",
+                "minLength": 1
+              },
+              "testInputNeeded": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minimumFactSlots": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "challengePrompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "disconfirmingEvidence": {
+                "type": "string",
+                "minLength": 1
+              },
+              "alternativePathPrompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "stopDepthGuidance": {
+                "type": "string",
+                "minLength": 1
+              },
+              "options": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 3,
+                "contains": {
+                  "type": "object",
+                  "required": [
+                    "recommended"
+                  ],
+                  "properties": {
+                    "recommended": {
+                      "const": true
+                    }
+                  }
+                },
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "label",
+                    "description",
+                    "recommended"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": [
+                        "A",
+                        "B",
+                        "C"
+                      ]
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "recommended": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "recommendationRationale": {
+                "type": "string",
+                "minLength": 1
+              },
+              "answerMode": {
+                "type": "string",
+                "enum": [
+                  "single-choice-or-freeform"
+                ]
+              },
+              "answer": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "answered",
+                  "pending",
+                  "self-resolved"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "selfResolvedFacts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "clarificationAudit": {
+      "type": "object",
+      "required": [
+        "status",
+        "dimensions"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "complete"
+          ]
+        },
+        "dimensions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "status",
+              "basis",
+              "impact"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "answered",
+                  "evidence-backed",
+                  "scoped-out"
+                ]
+              },
+              "basis": {
+                "type": "string",
+                "minLength": 1
+              },
+              "impact": {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "evaluation": {
+      "type": "object",
+      "required": [
+        "satisfaction",
+        "gaps",
+        "fulfillmentPath",
+        "lightweightTechnicalPath",
+        "workload",
+        "risks",
+        "confidence"
+      ],
+      "properties": {
+        "satisfaction": {
+          "$ref": "#/properties/satisfaction"
+        },
+        "gaps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "fulfillmentPath": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "lightweightTechnicalPath": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "workload": {
+          "$ref": "#/properties/workload"
+        },
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "confidence": {
+          "type": "object",
+          "required": [
+            "level",
+            "reason"
+          ],
+          "properties": {
+            "level": {
+              "type": "string",
+              "enum": [
+                "high",
+                "medium",
+                "low"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "satisfaction": {
+      "type": "object",
+      "required": [
+        "productFit",
+        "coverageLevel",
+        "existingCoverage",
+        "gaps"
+      ],
+      "properties": {
+        "productFit": {
+          "type": "string",
+          "enum": [
+            "fit",
+            "partial-fit",
+            "misfit",
+            "unknown"
+          ]
+        },
+        "coverageLevel": {
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ]
+        },
+        "existingCoverage": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "workload": {
+      "type": "object",
+      "required": [
+        "unit",
+        "optimistic",
+        "likely",
+        "pessimistic",
+        "confidence",
+        "confidenceReason",
+        "technicalSpike",
+        "items",
+        "risks"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string",
+          "enum": [
+            "person-day",
+            "story-point"
+          ]
+        },
+        "optimistic": {
+          "type": "number",
+          "minimum": 0
+        },
+        "likely": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pessimistic": {
+          "type": "number",
+          "minimum": 0
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "confidenceReason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "technicalSpike": {
+          "type": "object",
+          "required": [
+            "needed",
+            "reason"
+          ],
+          "properties": {
+            "needed": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "items": {
+          "type": "array",
+          "minItems": 12,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "needed",
+              "optimistic",
+              "likely",
+              "pessimistic",
+              "complexity",
+              "risk",
+              "basis"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "needed": {
+                "type": "boolean"
+              },
+              "optimistic": {
+                "type": "number",
+                "minimum": 0
+              },
+              "likely": {
+                "type": "number",
+                "minimum": 0
+              },
+              "pessimistic": {
+                "type": "number",
+                "minimum": 0
+              },
+              "complexity": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "unknown"
+                ]
+              },
+              "risk": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "unknown"
+                ]
+              },
+              "basis": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "acceptanceRecommendation": {
+      "type": "object",
+      "required": [
+        "recommendation",
+        "rationale",
+        "preconditions",
+        "decisionRisks"
+      ],
+      "properties": {
+        "recommendation": {
+          "type": "string",
+          "enum": [
+            "accept",
+            "conditional-accept",
+            "defer",
+            "reject",
+            "needs-more-clarification"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preconditions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decisionRisks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "informationSufficiency": {
+      "type": "object",
+      "required": [
+        "status",
+        "missingDecisionInputs"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "const": "sufficient"
+        },
+        "missingDecisionInputs": {
+          "type": "array",
+          "maxItems": 0,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "evidenceRefs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/runs/[^/]+/requirement-analysis/(input-evidence|product-context-evidence|feature-coverage-evidence|architecture-context-evidence|implementation-scan-evidence|clarification-answers)\\.json$"
+      },
+      "minItems": 1
+    },
+    "nonFacts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

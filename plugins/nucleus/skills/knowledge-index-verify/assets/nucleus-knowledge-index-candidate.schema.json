@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-knowledge-index-candidate.schema.json",
+  "title": "Nucleus Knowledge Index Candidate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "generatedAt",
+    "candidateOnly",
+    "productionIndexPath",
+    "features",
+    "gaps"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "nucleus.knowledge-index-candidate.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "generatedAt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "candidateOnly": {
+      "const": true
+    },
+    "productionIndexPath": {
+      "const": "docs/knowledge-index.json"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "featurePath",
+          "level",
+          "source",
+          "relatedTests",
+          "docIndexLinks",
+          "codeFactsEvidence",
+          "coverageStatus"
+        ],
+        "properties": {
+          "featurePath": {
+            "type": "string",
+            "pattern": "^docs/features/(?!.*\\.\\.)[A-Za-z0-9._/-]+/feature\\.md$"
+          },
+          "level": {
+            "type": "string",
+            "pattern": "^L[0-9]+$"
+          },
+          "source": {
+            "enum": [
+              "human-reviewed",
+              "tool-generated",
+              "candidate"
+            ]
+          },
+          "relatedTests": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^tests/(?!.*\\.\\.)[A-Za-z0-9._/-]+$"
+            }
+          },
+          "docIndexLinks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^docs/features/(?!.*\\.\\.)[A-Za-z0-9._/-]+/(technical-design|data-model|business-flow|code-facts)\\.md$"
+            }
+          },
+          "codeFactsEvidence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^\\.nucleus/runs/[A-Za-z0-9._-]+/knowledge/tool-evidence/(?!.*\\.\\.)[A-Za-z0-9._/-]+\\.json$"
+            }
+          },
+          "coverageStatus": {
+            "enum": [
+              "verified",
+              "candidate-only",
+              "blocked"
+            ]
+          }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message",
+          "featurePath"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          },
+          "featurePath": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

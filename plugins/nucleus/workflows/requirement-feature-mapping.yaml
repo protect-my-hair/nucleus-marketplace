@@ -1,0 +1,150 @@
+id: requirement-feature-mapping
+version: v1
+description: >
+  声明需求理解与特性化阶段的 artifact graph。该文件是 contract-only workflow，
+  不实现 workflow runner，也不声明宿主命令可调度业务 Skill。
+requiredMode:
+  - pms-driven
+  - standalone-assistant
+requiredInputs:
+  - workflowRunId
+  - workspace.repoRoot
+  - mode
+  - requirementArtifactOrStandaloneProblemStatement
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: true
+  - id: requirement-read-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-read-evidence.json
+    required: true
+  - id: feature-scan-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/feature-scan-evidence.json
+    required: true
+  - id: requirement-feature-mapping-candidate-json
+    kind: requirement-feature-mapping-candidate
+    path: .nucleus/runs/<workflowRunId>/requirement-feature-mapping-candidate.json
+    required: true
+  - id: requirement-feature-mapping-candidate-md
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-feature-mapping-candidate.md
+    required: true
+  - id: mapping-review-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/mapping-review-gate.json
+    required: true
+  - id: blockers
+    kind: blockers
+    path: .nucleus/runs/<workflowRunId>/blockers.json
+    required: false
+  - id: result-package
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+steps:
+  - id: context-validation
+    skill: nucleus-context-validate
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/context-validation-gate.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context]
+    writes: []
+  - id: requirement-read
+    skill: requirement-feature-mapping
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-read-evidence.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context, requirementArtifactOrStandaloneProblemStatement]
+    writes: [requirement-read-evidence]
+  - id: feature-scan
+    skill: requirement-feature-mapping
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/feature-scan-evidence.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context]
+    writes: [feature-scan-evidence]
+  - id: mapping-candidate-build
+    skill: requirement-feature-mapping
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-feature-mapping-candidate.json
+      blocking: false
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [requirement-read-evidence, feature-scan-evidence]
+    writes: [requirement-feature-mapping-candidate-json, requirement-feature-mapping-candidate-md]
+  - id: human-review-required
+    skill: requirement-feature-mapping
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/mapping-review-gate.json
+      blocking: false
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [requirement-feature-mapping-candidate-json]
+    writes: [mapping-review-gate, blockers]
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/result.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [mapping-review-gate, blockers]
+    writes: [result-package]
+manualApprovalPoints:
+  - id: mapping-candidate-review
+    afterStep: mapping-candidate-build
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: requirement-feature-mapping
+      reviewId: mapping-candidate
+      reviewedArtifacts: [requirement-feature-mapping-candidate-json, requirement-feature-mapping-candidate-md, feature-scan-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/mapping-candidate/multi-review-report.json

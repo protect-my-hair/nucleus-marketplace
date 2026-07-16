@@ -1,0 +1,186 @@
+id: requirement-decomposition
+version: v1
+description: >
+  声明需求分解阶段的 artifact graph。该 workflow 读取已选方案和需求实现方案 artifact，
+  先处理跨产品子需求拆分，再评审当前产品特性拆解方案和计划，最后输出
+  feature-doc-design 输入；不追加最终拆解二次确认，不重新做方案选择，不写 docs/features，不生成开发计划，
+  不写源码、测试、提交、推送或 PR。
+requiredMode:
+  - pms-driven
+  - standalone-assistant
+requiredInputs:
+  - workflowRunId
+  - workspace.repoRoot
+  - mode
+  - selectedRequirementSolution
+  - requirementSolutionArtifact
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: true
+  - id: selected-solution-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-decomposition/selected-solution-evidence.json
+    required: true
+  - id: feature-tree-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-decomposition/feature-tree-evidence.json
+    required: true
+  - id: product-sub-requirements-json
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-decomposition/product-sub-requirements.json
+    required: true
+  - id: product-sub-requirements-md
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-decomposition/product-sub-requirements.md
+    required: true
+  - id: product-sub-requirements-review-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/requirement-decomposition/product-sub-requirements-review-gate.json
+    required: true
+  - id: feature-decomposition-plan-json
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-decomposition/feature-decomposition-plan.json
+    required: true
+  - id: feature-decomposition-plan-md
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-decomposition/feature-decomposition-plan.md
+    required: true
+  - id: feature-decomposition-plan-review-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/requirement-decomposition/feature-decomposition-plan-review-gate.json
+    required: true
+  - id: decomposition-candidate-json
+    kind: requirement-decomposition-candidate
+    path: .nucleus/runs/<workflowRunId>/requirement-decomposition/decomposition-candidate.json
+    required: true
+  - id: decomposition-candidate-md
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-decomposition/decomposition-candidate.md
+    required: true
+  - id: feature-impact
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-decomposition/feature-impact.json
+    required: true
+  - id: feature-doc-design-input
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-decomposition/feature-doc-design-input.json
+    required: true
+  - id: blockers
+    kind: blockers
+    path: .nucleus/runs/<workflowRunId>/requirement-decomposition/blockers.json
+    required: false
+  - id: summary
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/summary.md
+    required: true
+  - id: result-package
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+steps:
+  - id: context-validation
+    skill: nucleus-context-validate
+    gate: blocking
+    commandPolicy: &readonlyPolicy
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-decomposition/context-validation-gate.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, create-pr, merge, release, rm -rf]
+    reads: [context]
+    writes: []
+  - id: selected-solution-read
+    skill: requirement-decomposition
+    gate: blocking
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-decomposition/selected-solution-evidence.json
+    reads: [context, selectedRequirementSolution, requirementSolutionArtifact]
+    writes: [selected-solution-evidence]
+  - id: feature-tree-read
+    skill: requirement-decomposition
+    gate: blocking
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-decomposition/feature-tree-evidence.json
+    reads: [context, selected-solution-evidence]
+    writes: [feature-tree-evidence]
+  - id: product-sub-requirements-build
+    skill: requirement-decomposition
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-decomposition/product-sub-requirements.json
+    reads: [selected-solution-evidence, feature-tree-evidence]
+    writes: [product-sub-requirements-json, product-sub-requirements-md]
+  - id: product-sub-requirements-review-required
+    skill: requirement-decomposition
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-decomposition/product-sub-requirements-review-gate.json
+    reads: [product-sub-requirements-json, product-sub-requirements-md]
+    writes: [product-sub-requirements-review-gate, blockers]
+  - id: feature-decomposition-plan-build
+    skill: requirement-decomposition
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-decomposition/feature-decomposition-plan.json
+    reads: [selected-solution-evidence, feature-tree-evidence, product-sub-requirements-review-gate]
+    writes: [feature-decomposition-plan-json, feature-decomposition-plan-md]
+  - id: feature-decomposition-plan-review-required
+    skill: requirement-decomposition
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-decomposition/feature-decomposition-plan-review-gate.json
+    reads: [feature-decomposition-plan-json, feature-decomposition-plan-md]
+    writes: [feature-decomposition-plan-review-gate, blockers]
+  - id: decomposition-candidate-build
+    skill: requirement-decomposition
+    gate: human-review
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-decomposition/decomposition-candidate.json
+    reads: [selected-solution-evidence, feature-tree-evidence, product-sub-requirements-review-gate, feature-decomposition-plan-review-gate]
+    writes: [decomposition-candidate-json, decomposition-candidate-md, feature-impact, feature-doc-design-input]
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    commandPolicy:
+      <<: *readonlyPolicy
+      reportPath: .nucleus/runs/<workflowRunId>/result.json
+    reads: [product-sub-requirements-review-gate, feature-decomposition-plan-review-gate, blockers]
+    writes: [result-package, summary]
+manualApprovalPoints:
+  - id: product-sub-requirements-review
+    afterStep: product-sub-requirements-build
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: requirement-decomposition
+      reviewId: product-sub-requirements
+      reviewedArtifacts: [product-sub-requirements-json, product-sub-requirements-md, selected-solution-evidence, feature-tree-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/product-sub-requirements/multi-review-report.json
+  - id: feature-decomposition-plan-review
+    afterStep: feature-decomposition-plan-build
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: requirement-decomposition
+      reviewId: feature-decomposition-plan
+      reviewedArtifacts: [feature-decomposition-plan-json, feature-decomposition-plan-md, product-sub-requirements-review-gate]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/feature-decomposition-plan/multi-review-report.json

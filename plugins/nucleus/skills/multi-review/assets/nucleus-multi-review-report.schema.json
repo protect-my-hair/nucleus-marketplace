@@ -1,0 +1,260 @@
+﻿{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-multi-review-report.schema.json",
+  "title": "Nucleus Multi Review Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "reviewId",
+    "reviewDomain",
+    "status",
+    "reviewedArtifacts",
+    "requiredDomainsCovered",
+    "findings",
+    "remediation",
+    "recheck",
+    "humanApprovalClaimed",
+    "prReviewApprovalClaimed",
+    "mergeApprovalClaimed",
+    "releaseApprovalClaimed"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "nucleus.multi-review-report.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "reviewId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "reviewDomain": {
+      "enum": [
+        "requirement-analysis",
+        "requirement-decomposition",
+        "requirement-feature-mapping",
+        "solution-design",
+        "feature-design",
+        "implementation-plan",
+        "code",
+        "test-asset",
+        "delivery-evidence",
+        "feature-completion",
+        "defect-rca",
+        "architecture-impact",
+        "knowledge-index",
+        "setup-plan",
+        "worktree-provider-guard"
+      ]
+    },
+    "humanGate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workflowId",
+        "approvalPointId"
+      ],
+      "properties": {
+        "workflowId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approvalPointId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "reviewerProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "platformGuidance"
+      ],
+      "properties": {
+        "id": {
+          "const": "high-analysis-independent-reviewer"
+        },
+        "platformGuidance": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "subagentPrompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "template",
+        "selfContained",
+        "historyReferencesForbidden"
+      ],
+      "properties": {
+        "template": {
+          "const": "skills/multi-review/references/subagent-review-prompt.md"
+        },
+        "promptDigest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "selfContained": {
+          "const": true
+        },
+        "historyReferencesForbidden": {
+          "const": true
+        }
+      }
+    },
+    "pitfallsCarriedForward": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "status": {
+      "enum": [
+        "blocked",
+        "findings-open",
+        "passed-with-findings",
+        "passed"
+      ]
+    },
+    "reviewedArtifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "kind"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "requiredDomainsCovered": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "code-review",
+          "design-consistency",
+          "plan-satisfaction",
+          "spec-compliance",
+          "ui-design-conformance",
+          "evidence-coverage"
+        ]
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "severity",
+          "summary",
+          "evidence"
+        ],
+        "properties": {
+          "severity": {
+            "enum": [
+              "blocking",
+              "important",
+              "suggestion",
+              "unverifiable"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "remediation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "completed",
+        "evidenceRefs"
+      ],
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "recheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "completed",
+        "evidenceRefs"
+      ],
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "humanApprovalClaimed": {
+      "type": "boolean",
+      "const": false
+    },
+    "prReviewApprovalClaimed": {
+      "type": "boolean",
+      "const": false
+    },
+    "mergeApprovalClaimed": {
+      "type": "boolean",
+      "const": false
+    },
+    "releaseApprovalClaimed": {
+      "type": "boolean",
+      "const": false
+    }
+  }
+}

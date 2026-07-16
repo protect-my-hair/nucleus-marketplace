@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-feature-doc-design-manifest.schema.json",
+  "title": "Nucleus Feature Doc Design Manifest",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "reviewRequired",
+    "sourceContextPath",
+    "featureTarget",
+    "changedDocs",
+    "reviewChecklist",
+    "nonFacts"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "nucleus.feature-doc-design-manifest.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "reviewRequired": {
+      "type": "boolean",
+      "const": true
+    },
+    "sourceContextPath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/context/[^/]+\\.json$"
+    },
+    "featureTarget": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "targetType",
+        "featurePath",
+        "exists"
+      ],
+      "properties": {
+        "targetType": {
+          "type": "string",
+          "enum": [
+            "existing-primary",
+            "mapping-candidate"
+          ]
+        },
+        "featurePath": {
+          "type": "string",
+          "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/feature\\.md$"
+        },
+        "exists": {
+          "type": "boolean"
+        },
+        "sourceMappingCandidatePath": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/runs/[^/]+(/[^/]+)*/requirement-feature-mapping-candidate\\.json$"
+        }
+      }
+    },
+    "changedDocs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "path",
+          "kind",
+          "operation",
+          "reviewRequired"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/(feature\\.md|design/[^/]+(/[^/]+)*\\.md)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "feature-doc",
+              "feature-design-doc"
+            ]
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update",
+              "unchanged"
+            ]
+          },
+          "reviewRequired": {
+            "type": "boolean",
+            "const": true
+          }
+        }
+      }
+    },
+    "reviewChecklist": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "nonFacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

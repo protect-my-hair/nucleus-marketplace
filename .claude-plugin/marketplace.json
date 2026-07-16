@@ -1,0 +1,13 @@
+﻿{
+  "name": "nucleus-marketplace",
+  "owner": {
+    "name": "protect-my-hair",
+    "url": "https://github.com/protect-my-hair"
+  },
+  "plugins": [
+    {
+      "name": "nucleus",
+      "source": "./plugins/nucleus"
+    }
+  ]
+}

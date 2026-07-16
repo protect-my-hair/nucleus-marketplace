@@ -1,0 +1,338 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-delivery-integration-manifest.schema.json",
+  "title": "Nucleus Delivery Integration Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "contextPath",
+    "integrationWorkflowId",
+    "mode",
+    "pmsWriteback",
+    "steps",
+    "finalization"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "nucleus.delivery-integration-manifest.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "contextPath": {
+      "type": "string",
+      "pattern": "^\\.nucleus/context/[A-Za-z0-9._-]+\\.json$"
+    },
+    "integrationWorkflowId": {
+      "type": "string",
+      "enum": [
+        "feature-delivery",
+        "defect-rca-delivery"
+      ]
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "pms-driven",
+        "local-manual",
+        "standalone-assistant"
+      ]
+    },
+    "pmsWriteback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempted",
+        "status",
+        "evidencePath"
+      ],
+      "properties": {
+        "attempted": {
+          "type": "boolean",
+          "const": false
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "not-configured",
+            "not-attempted"
+          ]
+        },
+        "evidencePath": {
+          "type": "null"
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/step"
+      },
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "const": "session-binding"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "const": "worktree-provider-guard"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "const": "knowledge-index-verify"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "const": "architecture-impact-verify"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "const": "delivery-closure"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        }
+      ]
+    },
+    "finalization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resultPath",
+        "evidenceReportPath",
+        "evidenceReportMdPath",
+        "statusPolicy"
+      ],
+      "properties": {
+        "resultPath": {
+          "type": "string",
+          "pattern": "^\\.nucleus/runs/[A-Za-z0-9._-]+/result\\.json$"
+        },
+        "evidenceReportPath": {
+          "type": "string",
+          "pattern": "^\\.nucleus/runs/[A-Za-z0-9._-]+/integration/final-evidence-report\\.json$"
+        },
+        "evidenceReportMdPath": {
+          "type": "string",
+          "pattern": "^\\.nucleus/runs/[A-Za-z0-9._-]+/integration/final-evidence-report\\.md$"
+        },
+        "statusPolicy": {
+          "type": "string",
+          "const": "alert-and-block-first"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "integrationWorkflowId": {
+            "const": "feature-delivery"
+          }
+        },
+        "required": [
+          "integrationWorkflowId"
+        ]
+      },
+      "then": {
+        "properties": {
+          "steps": {
+            "allOf": [
+              {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "const": "feature-development"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "integrationWorkflowId": {
+            "const": "defect-rca-delivery"
+          }
+        },
+        "required": [
+          "integrationWorkflowId"
+        ]
+      },
+      "then": {
+        "properties": {
+          "steps": {
+            "contains": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "const": "defect-intake-rca"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "safeEvidencePath": {
+      "type": "string",
+      "pattern": "^(\\.nucleus/runs/[A-Za-z0-9._-]+/.+|\\.nucleus/tests/[A-Za-z0-9._-]+/.+)$",
+      "not": {
+        "anyOf": [
+          {
+            "pattern": "^\\.autocode/"
+          },
+          {
+            "pattern": "^\\.claude/notepads/"
+          },
+          {
+            "pattern": "^docs/bugfix/"
+          },
+          {
+            "pattern": "\\.\\."
+          },
+          {
+            "pattern": "^/"
+          }
+        ]
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "required",
+        "kind",
+        "resultPath",
+        "status",
+        "evidencePaths",
+        "consumes",
+        "produces",
+        "summaryEvidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "requirement-feature-mapping",
+            "feature-doc-design",
+            "feature-development-prepare",
+            "feature-development",
+            "session-binding",
+            "worktree-provider-guard",
+            "knowledge-index-verify",
+            "architecture-impact-verify",
+            "test-generation-execution",
+            "delivery-closure",
+            "defect-intake-rca"
+          ]
+        },
+        "required": {
+          "type": "boolean",
+          "const": true
+        },
+        "kind": {
+          "type": "string",
+          "const": "result-package"
+        },
+        "resultPath": {
+          "type": "string",
+          "pattern": "^\\.nucleus/runs/[A-Za-z0-9._-]+/integration/steps/[^/]+-result\\.json$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "NEEDS_HUMAN_REVIEW",
+            "FAILED_BLOCKED",
+            "CANCELLED"
+          ]
+        },
+        "evidencePaths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/safeEvidencePath"
+          }
+        },
+        "consumes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "produces": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "summaryEvidence": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    }
+  }
+}

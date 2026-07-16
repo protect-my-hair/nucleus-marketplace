@@ -1,0 +1,13 @@
+﻿id: feature-implementation
+name: Feature Implementation
+description: Implement exactly one reviewed and planned Nucleus feature without expanding scope.
+implicitInvocation:
+  - feature implementation
+  - 单特性实现
+  - 按计划开发
+runtime:
+  type: instruction-only
+outputs:
+  - source changes bound to one featurePath
+  - test changes bound to one featurePath
+  - review-ready implementation evidence

@@ -1,0 +1,11 @@
+name: requirement-solution-design
+description: Generate reviewed post-acceptance requirement solution candidates without selecting a solution or planning development.
+entrypoint: skills/requirement-solution-design/SKILL.md
+inputs:
+  - .nucleus/context/<workflowRunId>.json
+  - docs/requirement/**/prd.md
+  - docs/requirement/**/analysis.md
+  - docs/requirement/**/acceptance.md
+outputs:
+  - .nucleus/runs/<workflowRunId>/requirement-solution-design/**
+approvalRequired: true

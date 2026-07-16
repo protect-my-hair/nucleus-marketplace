@@ -1,0 +1,14 @@
+{
+  "status": "complete",
+  "score": 4,
+  "requiredEvidence": {
+    "defectId": "present",
+    "stage": "present",
+    "reproduction": "present",
+    "diagnosticEvidence": "present",
+    "featurePath": "present",
+    "featureDoc": "present"
+  },
+  "blockingGaps": [],
+  "nonBlockingGaps": []
+}

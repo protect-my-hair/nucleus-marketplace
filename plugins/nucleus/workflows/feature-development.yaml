@@ -1,0 +1,210 @@
+id: feature-development
+version: v1
+description: >
+  声明特性开发 task/todo 编排阶段的 artifact graph。该文件是 contract-only workflow，
+  不实现 workflow runner，也不声明宿主命令可自动开发特性。
+requiredMode:
+  - pms-driven
+  - standalone-assistant
+requiredInputs:
+  - workflowRunId
+  - workspace.repoRoot
+  - requirementDesignArtifact
+  - requirementDecompositionInput
+  - requirementBranch
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: true
+  - id: requirement-design-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/feature-development/requirement-design-evidence.json
+    required: true
+  - id: feature-decomposition-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/feature-development/feature-decomposition-evidence.json
+    required: true
+  - id: requirement-branch-evidence
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/feature-development/requirement-branch-evidence.json
+    required: true
+  - id: task-list-json
+    kind: feature-development-task-list
+    path: .nucleus/runs/<workflowRunId>/feature-development/tasks.json
+    required: true
+  - id: task-list-md
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/feature-development/tasks.md
+    required: true
+  - id: spec-anchor
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/spec-anchor.json
+    required: true
+  - id: development-specs-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/development-specs-evidence.json
+    required: true
+  - id: ui-design-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/ui-design-evidence.json
+    required: true
+  - id: current-feature-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/feature-development/current-feature-evidence.json
+    required: false
+  - id: spec-compliance-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/feature-development/spec-compliance-evidence.json
+    required: false
+  - id: multi-review-evidence
+    kind: multi-review-report
+    path: .nucleus/runs/<workflowRunId>/multi-review/*/multi-review-report.json
+    required: false
+  - id: feature-completion-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/feature-development/feature-completion-evidence.json
+    required: false
+  - id: blockers
+    kind: blockers
+    path: .nucleus/runs/<workflowRunId>/blockers.json
+    required: false
+  - id: result-package
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+steps:
+  - id: context-validation
+    skill: nucleus-context-validate
+    gate: blocking
+    commandPolicy: &contractOnly
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/feature-development/context-validation-gate.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - git merge
+        - gh pr merge
+        - glab mr merge
+        - release
+        - rm -rf
+    reads: [context]
+    writes: []
+  - id: requirement-design-read
+    skill: feature-development
+    gate: blocking
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/feature-development/requirement-design-evidence.json
+    reads: [context, requirementDesignArtifact]
+    writes: [requirement-design-evidence]
+  - id: feature-decomposition-read
+    skill: feature-development
+    gate: blocking
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/feature-development/feature-decomposition-evidence.json
+    reads: [context, requirementDecompositionInput]
+    writes: [feature-decomposition-evidence]
+  - id: requirement-branch-check
+    skill: requirement-branch
+    gate: blocking
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/feature-development/requirement-branch-evidence.json
+    reads: [context, requirementBranch]
+    writes: [requirement-branch-evidence, blockers]
+  - id: task-list-build
+    skill: feature-development
+    gate: human-review
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/feature-development/tasks.json
+    reads: [requirement-design-evidence, feature-decomposition-evidence, requirement-branch-evidence, spec-anchor, development-specs-evidence, ui-design-evidence]
+    writes: [task-list-json, task-list-md]
+  - id: feature-task-execution
+    skill: feature-development
+    gate: human-review
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/feature-development/current-feature-evidence.json
+    reads: [task-list-json, spec-anchor, development-specs-evidence, ui-design-evidence]
+    writes: [current-feature-evidence, spec-compliance-evidence, blockers]
+  - id: feature-completion-review
+    skill: multi-review
+    gate: human-review
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/multi-review/feature-completion/multi-review-report.json
+    reads: [current-feature-evidence, spec-compliance-evidence, spec-anchor, development-specs-evidence, ui-design-evidence]
+    writes: [multi-review-evidence, blockers]
+  - id: feature-completion-close
+    skill: feature-development
+    gate: blocking
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/feature-development/feature-completion-evidence.json
+    reads: [task-list-json, multi-review-evidence, spec-compliance-evidence, spec-anchor]
+    writes: [feature-completion-evidence, blockers]
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/result.json
+    reads: [task-list-json, feature-completion-evidence, spec-compliance-evidence, blockers]
+    writes: [result-package]
+manualApprovalPoints:
+  - id: requirement-branch-authorization
+    afterStep: requirement-branch-check
+    required: true
+    reason: "当前不在明确需求分支时，必须由人确认创建或切换。"
+    subagentPreReview:
+      exempt: true
+      exemptionKind: branch-authorization
+      reason: "该门禁是分支创建或切换授权，不审查需求、方案、代码或交付材料。"
+  - id: feature-design-review
+    afterStep: feature-task-execution
+    required: true
+    reason: "每个特性设计必须先完成 feature-design-review.subagentPreReview 并确认材料可提交人工审查，且后续评审通过前，不得生成实施计划或写代码。"
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: feature-design
+      reviewId: feature-design
+      reviewedArtifacts: [current-feature-evidence, task-list-json, spec-anchor, development-specs-evidence, ui-design-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/feature-design/multi-review-report.json
+  - id: implementation-plan-confirmation
+    afterStep: feature-task-execution
+    required: true
+    reason: "每个特性实施计划确认前，不得开发。"
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: implementation-plan
+      reviewId: implementation-plan
+      reviewedArtifacts: [current-feature-evidence, task-list-json, spec-anchor, development-specs-evidence, ui-design-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/implementation-plan/multi-review-report.json
+  - id: feature-completion-review
+    afterStep: feature-completion-review
+    required: true
+    reason: "当前特性完成 code-review、方案一致性评审、计划满足度评审和整改复核后，才能进入下一个特性。"
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: feature-completion
+      reviewId: feature-completion
+      reviewedArtifacts: [current-feature-evidence, spec-compliance-evidence, multi-review-evidence, task-list-json, spec-anchor, development-specs-evidence, ui-design-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/feature-completion/multi-review-report.json

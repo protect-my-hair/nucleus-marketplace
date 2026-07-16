@@ -1,0 +1,207 @@
+id: test-generation-execution
+version: v1
+description: >
+  声明测试资产生成与测试执行 baseline 的 artifact graph。该文件是 contract-only workflow，
+  不实现 Workflow Engine；实际生成和执行只通过 test-generation-execution Skill runtime
+  的显式子命令完成。
+requiredMode:
+  - pms-driven
+  - standalone-assistant
+  - local-manual
+requiredInputs:
+  - workflowRunId
+  - workspace.repoRoot
+  - context
+  - primaryFeature
+  - featureDevelopmentPlan
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: true
+  - id: feature-development-plan
+    kind: feature-development-plan
+    path: .nucleus/runs/<workflowRunId>/feature-development-plan.json
+    required: true
+  - id: test-asset-candidate-json
+    kind: test-asset-candidate
+    path: .nucleus/runs/<workflowRunId>/test-asset-candidate.json
+    required: true
+  - id: test-asset-candidate-md
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/test-asset-candidate.md
+    required: true
+  - id: test-asset-write-approval
+    kind: approval-fact
+    path: .nucleus/runs/<workflowRunId>/test-asset-write-approval.json
+    required: true
+  - id: test-command
+    kind: approval-fact
+    path: .nucleus/runs/<workflowRunId>/test-command.json
+    required: true
+  - id: test-run-report
+    kind: test-report
+    path: .nucleus/tests/<workflowRunId>/<level>-report.json
+    required: true
+  - id: test-attribution-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/test-attribution-gate.json
+    required: true
+  - id: test-execution-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/test-execution-gate.json
+    required: true
+  - id: blockers
+    kind: blockers
+    path: .nucleus/runs/<workflowRunId>/blockers.json
+    required: false
+  - id: result-package
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+steps:
+  - id: context-validation
+    skill: nucleus-context-validate
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/context-validation-gate.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context]
+    writes: []
+  - id: test-plan-read
+    skill: test-generation-execution
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/test-plan-read-gate.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context, feature-development-plan]
+    writes: [blockers]
+  - id: test-asset-candidate-build
+    skill: test-generation-execution
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/test-asset-candidate.json
+      blocking: false
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context, feature-development-plan]
+    writes: [test-asset-candidate-json, test-asset-candidate-md]
+  - id: test-asset-write-approval
+    skill: human-review
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/test-asset-write-approval.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [test-asset-candidate-json]
+    writes: [test-asset-write-approval]
+  - id: test-attribution-check
+    skill: test-generation-execution
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/test-attribution-gate.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context, test-asset-candidate-json, test-asset-write-approval]
+    writes: [test-attribution-gate, blockers]
+  - id: test-command-approval
+    skill: human-review
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/test-command.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [test-asset-candidate-json]
+    writes: [test-command]
+  - id: test-execution
+    skill: test-generation-execution
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/tests/<workflowRunId>/<level>-report.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [context, test-command]
+    writes: [test-run-report, test-execution-gate, blockers]
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/result.json
+      blocking: true
+      allowlist: []
+      denylist: [git push, git commit, rm -rf]
+    reads: [test-run-report, test-execution-gate, blockers]
+    writes: [result-package]
+manualApprovalPoints:
+  - id: test-asset-write-approval
+    afterStep: test-asset-candidate-build
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: test-asset
+      reviewId: test-asset-candidate
+      reviewedArtifacts: [test-asset-candidate-json, test-asset-candidate-md, feature-development-plan]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/test-asset-candidate/multi-review-report.json
+  - id: test-command-approval
+    afterStep: test-attribution-check
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: test-asset
+      reviewId: test-command
+      reviewedArtifacts: [test-asset-candidate-json, test-attribution-gate]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/test-command/multi-review-report.json

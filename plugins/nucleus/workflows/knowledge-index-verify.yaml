@@ -1,0 +1,183 @@
+id: knowledge-index-verify
+version: v1
+description: >
+  声明 Knowledge Index / llm-wiki approved-write 的只读 verify gate 与 candidate index
+  artifact graph。该文件是 contract-only workflow，不实现 runner，不依赖 /ac:* 命令。
+requiredMode:
+  - pms-driven
+  - standalone-assistant
+  - local-manual
+requiredInputs:
+  - workflowRunId
+  - workspace.repoRoot
+  - context
+  - featureDocs
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: true
+  - id: feature-docs
+    kind: feature-doc
+    path: docs/features/**/feature.md
+    required: true
+  - id: related-tests
+    kind: test-source
+    path: tests/**
+    required: false
+  - id: doc-index-links
+    kind: feature-doc-related-asset
+    path: docs/features/**/{technical-design.md,data-model.md,business-flow.md,code-facts.md}
+    required: false
+  - id: production-knowledge-index
+    kind: production-index
+    path: docs/knowledge-index.json
+    required: false
+  - id: tool-evidence
+    kind: adapter-evidence
+    path: .nucleus/runs/<workflowRunId>/knowledge/tool-evidence/**
+    required: false
+  - id: feature-scan-report
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/knowledge/feature-scan-report.json
+    required: true
+  - id: frontmatter-verify-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/knowledge/frontmatter-verify-gate.json
+    required: true
+  - id: test-attribution-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/knowledge/test-attribution-gate.json
+    required: true
+  - id: code-facts-evidence-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/knowledge/code-facts-evidence-gate.json
+    required: true
+  - id: candidate-knowledge-index
+    kind: knowledge-index-candidate
+    path: .nucleus/runs/<workflowRunId>/knowledge/candidate-knowledge-index.json
+    required: true
+  - id: index-diff
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/knowledge/index-diff.md
+    required: true
+  - id: knowledge-verify-report
+    kind: knowledge-verify-report
+    path: .nucleus/runs/<workflowRunId>/knowledge/verify-report.json
+    required: true
+  - id: knowledge-verify-report-md
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/knowledge/verify-report.md
+    required: true
+  - id: blockers
+    kind: blockers
+    path: .nucleus/runs/<workflowRunId>/knowledge/blockers.json
+    required: false
+  - id: result-package
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+steps:
+  - id: context-validation
+    skill: nucleus-context-validate
+    gate: blocking
+    commandPolicy: &read_only_policy
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/knowledge/feature-scan-report.json
+      blocking: true
+      allowlist: []
+      denylist: [git commit, git push, gh pr create, glab mr create, rm -rf, docs/knowledge-index.json, docs/features, docs/requirement, tests, .nucleus/tests, docs/bugfix, .autocode, .claude/notepads]
+    reads: [context]
+    writes: [feature-scan-report, blockers]
+  - id: feature-scan
+    skill: knowledge-index-verify
+    gate: blocking
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/knowledge/feature-scan-report.json
+    reads: [context, feature-docs]
+    writes: [feature-scan-report, blockers]
+  - id: frontmatter-verify
+    skill: knowledge-index-verify
+    gate: blocking
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/knowledge/frontmatter-verify-gate.json
+    reads: [feature-scan-report, feature-docs]
+    writes: [frontmatter-verify-gate, blockers]
+  - id: test-attribution
+    skill: knowledge-index-verify
+    gate: blocking
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/knowledge/test-attribution-gate.json
+    reads: [feature-scan-report, related-tests]
+    writes: [test-attribution-gate, blockers]
+  - id: code-facts-evidence
+    skill: knowledge-index-verify
+    gate: blocking
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/knowledge/code-facts-evidence-gate.json
+    reads: [feature-scan-report, doc-index-links, tool-evidence]
+    writes: [code-facts-evidence-gate, blockers]
+  - id: candidate-index-build
+    skill: knowledge-index-verify
+    gate: human-review
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/knowledge/candidate-knowledge-index.json
+      blocking: false
+    reads: [feature-scan-report, frontmatter-verify-gate, test-attribution-gate, code-facts-evidence-gate]
+    writes: [candidate-knowledge-index]
+  - id: candidate-index-diff
+    skill: knowledge-index-verify
+    gate: human-review
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/knowledge/index-diff.md
+      blocking: false
+    reads: [candidate-knowledge-index, production-knowledge-index]
+    writes: [index-diff, blockers]
+  - id: knowledge-verify-report
+    skill: knowledge-index-verify
+    gate: blocking
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/knowledge/verify-report.json
+    reads: [feature-scan-report, candidate-knowledge-index, index-diff, blockers]
+    writes: [knowledge-verify-report, knowledge-verify-report-md, blockers]
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/result.json
+    reads: [knowledge-verify-report, blockers]
+    writes: [result-package]
+manualApprovalPoints:
+  - id: candidate-index-review
+    afterStep: candidate-index-diff
+    required: true
+    when: indexDiff.status != matched
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: knowledge-index
+      reviewId: candidate-index
+      reviewedArtifacts: [candidate-knowledge-index, index-diff, knowledge-verify-report]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/candidate-index/multi-review-report.json
+  - id: code-facts-evidence-completion
+    afterStep: code-facts-evidence
+    required: true
+    when: codeFactsEvidenceGate.status == blocked
+    subagentPreReview:
+      exempt: true
+      exemptionKind: evidence-completion
+      reason: "该门禁用于补齐代码事实证据；证据补齐后才进入候选知识索引预审。"

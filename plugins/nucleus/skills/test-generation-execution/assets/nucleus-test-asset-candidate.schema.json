@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-test-asset-candidate.schema.json",
+  "title": "Nucleus Test Asset Candidate",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "candidateOnly",
+    "reviewRequired",
+    "featurePath",
+    "sourceContextPath",
+    "sourceFeatureDevelopmentPlanPath",
+    "generatedTests",
+    "approvedWriteFact",
+    "humanApprovalFacts",
+    "testAttributionGatePath",
+    "reviewChecklist",
+    "blockers",
+    "nonFacts"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "nucleus.test-asset-candidate.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "candidateOnly": {
+      "type": "boolean",
+      "const": true
+    },
+    "reviewRequired": {
+      "type": "boolean",
+      "const": true
+    },
+    "featurePath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/feature\\.md$"
+    },
+    "sourceContextPath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/context/[^/]+\\.json$"
+    },
+    "sourceFeatureDevelopmentPlanPath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/runs/[^/]+/feature-development-plan\\.json$"
+    },
+    "generatedTests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "path",
+          "featurePath",
+          "operation",
+          "level",
+          "sourceTestCaseId"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(?!.*(^|/)\\.\\.(/|$))tests/[^\\s]*$"
+          },
+          "featurePath": {
+            "type": "string",
+            "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/features/[^/]+(/[^/]+)*/feature\\.md$"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update"
+            ]
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "unit",
+              "api",
+              "integration"
+            ]
+          },
+          "sourceTestCaseId": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "approvedWriteFact": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "approved": {
+          "type": "boolean",
+          "const": true
+        },
+        "approvalType": {
+          "type": "string",
+          "const": "test-asset-write"
+        },
+        "approvalFactId": {
+          "type": "string",
+          "pattern": "^(?!.*(summary\\.md|result\\.json|(^|/)[^/]*candidate[^/]*\\.(json|md)|multi-review-report\\.json|review-report\\.json)).+$"
+        },
+        "workflowRunId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+        },
+        "featurePath": {
+          "type": "string"
+        },
+        "approvedPaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sourceCandidatePath": {
+          "type": "string"
+        }
+      }
+    },
+    "humanApprovalFacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id",
+          "factType",
+          "approver",
+          "role",
+          "approvedAt",
+          "reason",
+          "evidencePath",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "factType": {
+            "type": "string",
+            "enum": [
+              "human-review",
+              "human-approval",
+              "human-confirmation"
+            ]
+          },
+          "evidencePath": {
+            "type": "string",
+            "pattern": "^(?!.*(summary\\.md|result\\.json|(^|/)[^/]*candidate[^/]*\\.(json|md)|multi-review-report\\.json|review-report\\.json)).+$"
+          }
+        }
+      }
+    },
+    "testAttributionGatePath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/runs/[^/]+/test-attribution-gate\\.json$"
+    },
+    "reviewChecklist": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "message",
+          "evidence"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "nonFacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

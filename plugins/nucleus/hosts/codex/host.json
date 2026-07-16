@@ -1,0 +1,57 @@
+﻿{
+  "schemaVersion": "nucleus.host-config.v1",
+  "hostId": "codex",
+  "displayName": "Codex",
+  "manifest": {
+    "path": ".codex-plugin/plugin.json",
+    "kind": "codex-plugin",
+    "skillsField": "./skills/"
+  },
+  "marketplace": {
+    "path": "marketplace/.agents/plugins/marketplace.json",
+    "installGuide": "marketplace/.codex/INSTALL.md",
+    "kind": "codex-marketplace"
+  },
+  "skills": {
+    "path": "skills",
+    "requiredFallback": "using-nucleus"
+  },
+  "commands": {
+    "path": "commands/ac",
+    "status": "unknown-needs-research",
+    "requiredForInitialDistribution": false,
+    "fallback": "using-nucleus"
+  },
+  "hooks": {
+    "status": "official-supported",
+    "setupRole": "enhancement-only",
+    "provides": {
+      "distribution": "project-level-guided",
+      "reason": "Codex 插件 manifest 不支持 hooks 字段，无法随 marketplace 自动注册",
+      "guidance": "skills/host-tool-setup/references/codex-entry-hook.md",
+      "templates": [
+        "skills/host-tool-setup/assets/codex-session-start-hook.py",
+        "skills/host-tool-setup/assets/codex-hooks.json"
+      ],
+      "requires": "用户开启 ~/.codex/config.toml [features] hooks=true 并通过 /hooks 审批",
+      "softTrigger": "零配置主路径为 AGENTS.md 管理规则块 + using-nucleus description 与正文语气"
+    }
+  },
+  "session": {
+    "bindingStatus": "official-supported",
+    "requiredForInitialDistribution": false
+  },
+  "doctor": {
+    "requiredChecks": [
+      "manifest-json",
+      "shared-plugin-metadata",
+      "codex-skills-field",
+      "codex-interface",
+      "using-nucleus-skill",
+      "command-fallback",
+      "marketplace-json",
+      "codex-install-guide",
+      "policy-pack-present"
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "nucleus.test-asset-candidate.v1",
+  "workflowRunId": "<workflowRunId>",
+  "candidateOnly": true,
+  "reviewRequired": true,
+  "featurePath": "docs/features/<feature>/feature.md",
+  "sourceContextPath": ".nucleus/context/<workflowRunId>.json",
+  "sourceFeatureDevelopmentPlanPath": ".nucleus/runs/<workflowRunId>/feature-development-plan.json",
+  "generatedTests": [
+    {
+      "path": "tests/unit/test_<feature>.py",
+      "featurePath": "docs/features/<feature>/feature.md",
+      "operation": "create",
+      "level": "unit",
+      "sourceTestCaseId": "test-1"
+    }
+  ],
+  "approvedWriteFact": null,
+  "humanApprovalFacts": [],
+  "testAttributionGatePath": ".nucleus/runs/<workflowRunId>/test-attribution-gate.json",
+  "reviewChecklist": [
+    "Confirm every test path is approved by test-asset-write approval.",
+    "Confirm every test file contains Nucleus.featurePath marker in the first 40 lines."
+  ],
+  "blockers": [],
+  "nonFacts": [
+    "This candidate does not create defects, commit, push, create PR/MR, merge, or release."
+  ]
+}

@@ -1,0 +1,6 @@
+﻿{
+  "schemaVersion": "nucleus.requirement-feature-mapping-candidate.v1",
+  "candidateOnly": true,
+  "reviewRequired": true,
+  "candidateFeaturePath": "docs/features/<domain>/<capability>/feature.md"
+}

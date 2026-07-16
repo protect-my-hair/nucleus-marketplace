@@ -1,0 +1,12 @@
+﻿{
+  "schemaVersion": "nucleus.context-candidate.v1",
+  "workflowRunId": "<workflowRunId>",
+  "candidateOnly": true,
+  "mode": "standalone-assistant",
+  "missingFields": ["features[role=primary]"],
+  "notes": [
+    "baseline discover only accepts explicit input.",
+    "This candidate is not a PMS fact and must not be used as a formal context."
+  ],
+  "contextDraft": {}
+}

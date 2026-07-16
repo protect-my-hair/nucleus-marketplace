@@ -1,0 +1,11 @@
+id: requirement-branch
+name: Requirement Branch
+description: Confirm requirement branch and worktree boundaries before Nucleus feature or requirement writes.
+implicitInvocation:
+  - requirement branch
+  - 需求分支
+  - 分支确认
+runtime:
+  type: instruction-only
+outputs:
+  - .nucleus/runs/<workflowRunId>/feature-development/requirement-branch-evidence.json

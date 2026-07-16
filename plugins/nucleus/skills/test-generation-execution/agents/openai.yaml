@@ -1,0 +1,20 @@
+id: test-generation-execution
+name: Test Generation and Execution
+version: v1
+description: Nucleus V2 baseline Skill for unit/api/integration test asset candidates and gated .nucleus/tests/** report execution.
+runtime:
+  type: python
+  entrypoint: scripts/test_generation_execution.py
+commands:
+  - name: generate
+    description: Generate test asset candidates from context plannedWrites and the feature development plan; formal writes require unified fact records.
+  - name: run
+    description: Execute an approved baseline test command with shell=false and write an Nucleus test report.
+artifacts:
+  - assets/nucleus-test-asset-candidate.schema.json
+  - assets/nucleus-test-run-report.schema.json
+  - assets/test-asset-candidate-template.json
+  - assets/test-asset-candidate-template.md
+  - references/test-boundary.md
+  - references/report-schema.md
+  - references/blocker-matrix.md

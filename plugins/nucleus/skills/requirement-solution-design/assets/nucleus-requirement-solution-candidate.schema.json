@@ -1,0 +1,503 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-requirement-solution-candidate.schema.json",
+  "title": "Nucleus Requirement Solution Candidate",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "mode",
+    "candidateOnly",
+    "reviewRequired",
+    "sourceContextPath",
+    "requirementId",
+    "requirementDir",
+    "provenance",
+    "acceptedInputs",
+    "acceptance",
+    "designSize",
+    "solutionOptions",
+    "rejectedAlternatives",
+    "selectionStatus",
+    "reviewChecklist",
+    "nonFacts"
+  ],
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "selectedSolutionId"
+        ]
+      },
+      {
+        "required": [
+          "selectedApproachEvidence"
+        ]
+      },
+      {
+        "required": [
+          "humanApprovalClaimed"
+        ]
+      },
+      {
+        "required": [
+          "prReviewApprovalClaimed"
+        ]
+      },
+      {
+        "required": [
+          "mergeApprovalClaimed"
+        ]
+      },
+      {
+        "required": [
+          "releaseApprovalClaimed"
+        ]
+      },
+      {
+        "required": [
+          "devPlan"
+        ]
+      },
+      {
+        "required": [
+          "testPlan"
+        ]
+      },
+      {
+        "required": [
+          "sourceChanges"
+        ]
+      },
+      {
+        "required": [
+          "implementationTasks"
+        ]
+      },
+      {
+        "required": [
+          "tasks"
+        ]
+      }
+    ]
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "pms-driven"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "requirementId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provenance": {
+            "properties": {
+              "requirementIdKind": {
+                "const": "pms"
+              },
+              "acceptanceAuthority": {
+                "const": "pms-context"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "standalone-assistant"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "provenance": {
+            "properties": {
+              "requirementIdKind": {
+                "enum": [
+                  "local",
+                  "none"
+                ]
+              },
+              "acceptanceAuthority": {
+                "const": "standalone-user"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "solutionOptions": {
+            "maxItems": 1
+          }
+        },
+        "required": [
+          "solutionOptions"
+        ]
+      },
+      "then": {
+        "properties": {
+          "rejectedAlternatives": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "nucleus.requirement-solution-candidate.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "pms-driven",
+        "standalone-assistant"
+      ]
+    },
+    "candidateOnly": {
+      "type": "boolean",
+      "const": true
+    },
+    "reviewRequired": {
+      "type": "boolean",
+      "const": true
+    },
+    "sourceContextPath": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))\\.nucleus/context/[^/]+\\.json$"
+    },
+    "requirementId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "requirementDir": {
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/requirement/[^/]+/$"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "requirementIdKind",
+        "acceptanceAuthority"
+      ],
+      "properties": {
+        "requirementIdKind": {
+          "type": "string",
+          "enum": [
+            "pms",
+            "local",
+            "none"
+          ]
+        },
+        "acceptanceAuthority": {
+          "type": "string",
+          "enum": [
+            "pms-context",
+            "standalone-user"
+          ]
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "acceptedInputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "devPlan"
+              ]
+            },
+            {
+              "required": [
+                "testPlan"
+              ]
+            },
+            {
+              "required": [
+                "sourceChanges"
+              ]
+            },
+            {
+              "required": [
+                "implementationTasks"
+              ]
+            },
+            {
+              "required": [
+                "tasks"
+              ]
+            }
+          ]
+        },
+        "required": [
+          "kind",
+          "path",
+          "readPolicy",
+          "exists"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/requirement/.+\\.md$"
+          },
+          "readPolicy": {
+            "type": "string",
+            "const": "read-only"
+          },
+          "exists": {
+            "type": "boolean",
+            "const": true
+          }
+        }
+      }
+    },
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "state",
+        "sourcePath",
+        "designMayProceed"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "conditional-accepted"
+          ]
+        },
+        "sourcePath": {
+          "type": "string",
+          "pattern": "^(?!.*(^|/)\\.\\.(/|$))docs/requirement/.+\\.md$"
+        },
+        "designMayProceed": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "designSize": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "size",
+        "basis",
+        "conversationDepth"
+      ],
+      "properties": {
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL"
+          ]
+        },
+        "basis": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "conversationDepth": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "solutionOptions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id",
+          "summary",
+          "scope",
+          "tradeoffs",
+          "architectureImpact",
+          "dataImpact",
+          "interfaceImpact",
+          "permissionImpact",
+          "externalSystemImpact",
+          "testVerificationStrategy",
+          "risks"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "tradeoffs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "architectureImpact": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dataImpact": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "interfaceImpact": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "permissionImpact": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "externalSystemImpact": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "testVerificationStrategy": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "levels",
+              "evidence",
+              "regressionScope"
+            ],
+            "properties": {
+              "levels": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "regressionScope": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "rejectedAlternatives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "summary",
+          "rejectionReason"
+        ],
+        "properties": {
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rejectionReason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "selectionStatus": {
+      "type": "string",
+      "const": "pending-review"
+    },
+    "reviewChecklist": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "nonFacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

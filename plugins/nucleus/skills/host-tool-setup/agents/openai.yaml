@@ -1,0 +1,6 @@
+interface:
+  display_name: "宿主工具设置"
+  short_description: "检查并规划 GitNexus、Serena、Context7、MCP 宿主能力"
+  default_prompt: "使用 $host-tool-setup 检查当前宿主工具状态，生成 host tool plan；进入人工审批前必须先完成 host-tool-plan-review.subagentPreReview 并确认材料可提交人工审查；计划已生成不代表工具已安装。"
+policy:
+  allow_implicit_invocation: true

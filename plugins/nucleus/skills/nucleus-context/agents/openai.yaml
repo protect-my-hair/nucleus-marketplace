@@ -1,0 +1,11 @@
+﻿name: nucleus-context
+description: Validate Nucleus V2 context, generate explicit standalone context, or produce blocked result packages.
+version: v0.1.0
+capabilities:
+  - context-validation
+  - explicit-context-discovery
+  - blocked-result-generation
+constraints:
+  - no-root-harness-import
+  - no-pms-fact-forging
+  - no-requirement-write

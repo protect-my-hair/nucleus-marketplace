@@ -1,0 +1,171 @@
+id: defect-intake-rca
+version: v1
+description: >
+  声明缺陷受理质量评估与 RCA candidate baseline 的 artifact graph。该文件是
+  contract-only workflow，不实现 workflow runner，也不声明宿主 /ac:* 命令可用。
+requiredMode:
+  - pms-driven
+  - standalone-assistant
+  - local-manual
+requiredInputs:
+  - workflowRunId
+  - workspace.repoRoot
+  - context
+  - defectContext
+  - primaryFeature
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: true
+  - id: feature-doc
+    kind: feature-doc
+    path: docs/features/**/feature.md
+    required: true
+  - id: defect-context-artifacts
+    kind: defect-context
+    path: docs/requirement/**/defects/<defectId>/**
+    required: true
+  - id: defect-context-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/defects/defect-context-gate.json
+    required: true
+  - id: asset-boundary-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/defects/asset-boundary-gate.json
+    required: true
+  - id: session-binding-report
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/defects/session-binding-report.json
+    required: true
+  - id: intake-quality-json
+    kind: defect-intake-quality
+    path: .nucleus/runs/<workflowRunId>/defects/intake-quality.json
+    required: true
+  - id: intake-quality-md
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/defects/intake-quality.md
+    required: true
+  - id: rca-candidate-json
+    kind: defect-rca-candidate
+    path: .nucleus/runs/<workflowRunId>/defects/rca-candidate.json
+    required: true
+  - id: rca-candidate-md
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/defects/rca-candidate.md
+    required: true
+  - id: review-checklist
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/defects/review-checklist.md
+    required: true
+  - id: blockers
+    kind: blockers
+    path: .nucleus/runs/<workflowRunId>/defects/blockers.json
+    required: false
+  - id: result-package
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+steps:
+  - id: context-validation
+    skill: nucleus-context-validate
+    gate: blocking
+    commandPolicy: &read_only_policy
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/defects/defect-context-gate.json
+      blocking: true
+      allowlist: []
+      denylist: [git commit, git push, gh pr create, glab mr create, rm -rf, docs/requirement, docs/bugfix, .autocode, .claude/notepads, defect close, close defect]
+    reads: [context]
+    writes: [defect-context-gate]
+  - id: asset-boundary-check
+    skill: defect-intake-rca
+    gate: blocking
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/defects/asset-boundary-gate.json
+    reads: [context]
+    writes: [asset-boundary-gate, blockers]
+  - id: defect-context-read
+    skill: defect-intake-rca
+    gate: blocking
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/defects/defect-context-gate.json
+    reads: [context, defect-context-artifacts]
+    writes: [defect-context-gate, blockers]
+  - id: feature-doc-read
+    skill: defect-intake-rca
+    gate: blocking
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/defects/defect-context-gate.json
+    reads: [context, feature-doc]
+    writes: [defect-context-gate, blockers]
+  - id: session-binding-shape
+    skill: defect-intake-rca
+    gate: blocking
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/defects/session-binding-report.json
+    reads: [context]
+    writes: [session-binding-report, blockers]
+  - id: defect-intake-quality
+    skill: defect-intake-rca
+    gate: blocking
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/defects/intake-quality.json
+    reads: [defect-context-gate, feature-doc]
+    writes: [intake-quality-json, intake-quality-md, blockers]
+  - id: defect-rca-candidate-build
+    skill: defect-intake-rca
+    gate: human-review
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/defects/rca-candidate.json
+      blocking: false
+    reads: [intake-quality-json, feature-doc, defect-context-artifacts]
+    writes: [rca-candidate-json, rca-candidate-md, review-checklist]
+  - id: defect-rca-review-gate
+    skill: human-review
+    gate: human-review
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/defects/review-checklist.md
+      blocking: false
+    reads: [rca-candidate-json, review-checklist]
+    writes: [blockers]
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    commandPolicy:
+      <<: *read_only_policy
+      reportPath: .nucleus/runs/<workflowRunId>/result.json
+    reads: [defect-context-gate, asset-boundary-gate, session-binding-report, intake-quality-json, rca-candidate-json, blockers]
+    writes: [result-package]
+manualApprovalPoints:
+  - id: defect-info-completion
+    afterStep: defect-context-read
+    required: true
+    when: defect-context-gate.status == blocked
+    subagentPreReview:
+      exempt: true
+      exemptionKind: evidence-completion
+      reason: "该门禁用于补齐缺陷上下文；信息补齐后才进入 RCA 候选预审。"
+  - id: rca-review
+    afterStep: defect-rca-candidate-build
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: defect-rca
+      reviewId: defect-rca
+      reviewedArtifacts: [rca-candidate-json, rca-candidate-md, review-checklist, intake-quality-json]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/defect-rca/multi-review-report.json

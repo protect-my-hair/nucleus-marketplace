@@ -1,0 +1,145 @@
+{
+  "schemaVersion": "nucleus.feature-development-plan.v1",
+  "reviewRequired": true,
+  "humanReviewSurfacePath": ".nucleus/runs/<workflowRunId>/feature-development-plan.md",
+  "specAnchor": {
+    "status": "setup-gap",
+    "sourceEvidencePath": ".nucleus/runs/<workflowRunId>/spec-anchor.json",
+    "factsManifestHash": "<64hex>",
+    "ruleCatalogHash": "<64hex>",
+    "uiDesignHash": "<64hex>",
+    "sourceEvidencePaths": {
+      "context": ".nucleus/context/<workflowRunId>.json",
+      "primaryFeature": ".nucleus/runs/<workflowRunId>/primary-feature-evidence.json",
+      "requirementReads": ".nucleus/runs/<workflowRunId>/requirement-read-evidence.json",
+      "uiDesign": ".nucleus/runs/<workflowRunId>/ui-design-evidence.json",
+      "developmentSpecs": ".nucleus/runs/<workflowRunId>/development-specs-evidence.json"
+    },
+    "requiredEvidence": [],
+    "reloadPolicy": [
+      "workflow-stage-start",
+      "before-source-or-style-edit",
+      "after-context-compact-or-resume",
+      "before-multi-review",
+      "before-delivery-closure"
+    ],
+    "preEditGate": {
+      "required": true,
+      "checks": [
+        "Reload spec-anchor.json, development-specs-evidence.json, and ui-design-evidence.json before source or style edits."
+      ]
+    },
+    "completionGate": {
+      "required": true,
+      "checks": [
+        "Recompute changed files to applicable rules to evidence coverage before completion."
+      ]
+    },
+    "blockingRules": [
+      "Do not rely on compacted conversation summaries for specs; reload disk evidence first."
+    ],
+    "reviewChecklist": [
+      "Confirm factsManifestHash is bound to reviewed implementation evidence."
+    ]
+  },
+  "development": {
+    "scope": {
+      "inScope": [],
+      "outOfScope": []
+    },
+    "plannedChanges": [],
+    "implementationSteps": []
+  },
+  "test": {
+    "testStrategy": {
+      "levels": ["unit"],
+      "excludedLevels": []
+    },
+    "testCases": [],
+    "coverageGaps": []
+  },
+  "uiDesign": {
+    "applicability": "no-design-source",
+    "sourceEvidencePath": ".nucleus/runs/<workflowRunId>/ui-design-evidence.json",
+    "sources": [],
+    "frameMappings": [],
+    "componentStyleContract": {
+      "mustInspect": [
+        "Existing pages that share this feature's navigation or layout area.",
+        "Shared components, design tokens, global CSS, and page-level style modules used by adjacent screens."
+      ],
+      "mustUseOrJustify": [
+        "Use existing public components and page layout patterns when implementing UI.",
+        "Document the reason before adding feature-local visual patterns."
+      ],
+      "forbidden": [
+        "Inventing CSS class names without confirming definitions exist.",
+        "Using passing unit tests as a substitute for UI design or visual evidence."
+      ]
+    },
+    "visualEvidence": [],
+    "blockingRules": [
+      "If docs/ui-design/*.pen or a user-provided UI design is found, replace this section with frame-level mappings before implementation."
+    ],
+    "reviewChecklist": [
+      "Confirm whether the feature has UI design sources before approving implementation."
+    ]
+  },
+  "developmentSpecs": {
+    "status": "missing",
+    "sourceEvidencePath": ".nucleus/runs/<workflowRunId>/development-specs-evidence.json",
+    "sourceRoot": "docs/specs",
+    "rules": [],
+    "requiredRules": [
+      {
+        "path": "docs/specs/rules/ui-design-conformance.md",
+        "category": "ui-design",
+        "exists": false
+      },
+      {
+        "path": "docs/specs/rules/design-system-style.md",
+        "category": "design-system",
+        "exists": false
+      },
+      {
+        "path": "docs/specs/rules/verification-evidence.md",
+        "category": "verification",
+        "exists": false
+      }
+    ],
+    "blockingRules": [
+      "If docs/specs/** is missing, record the setup gap and either initialize specs or obtain an explicit reviewed decision before implementation."
+    ],
+    "reviewChecklist": [
+      "Confirm applicable docs/specs rules were read or the setup gap is explicitly accepted."
+    ]
+  },
+  "tddFirstOrder": [
+    {
+      "order": 1,
+      "action": "Record red test evidence before implementation.",
+      "expectedEvidence": ".nucleus/tests/<workflowRunId>/red-report.json"
+    },
+    {
+      "order": 2,
+      "action": "Record green verification evidence after implementation.",
+      "expectedEvidence": ".nucleus/tests/<workflowRunId>/green-report.json"
+    }
+  ],
+  "verificationCommands": [
+    {
+      "command": "<project-test-command>",
+      "expectedReportPath": ".nucleus/tests/<workflowRunId>/unit-report.json",
+      "blocking": true
+    }
+  ],
+  "expectedTestEvidence": [
+    {
+      "kind": "unit-test-report",
+      "path": ".nucleus/tests/<workflowRunId>/unit-report.json",
+      "required": true
+    }
+  ],
+  "failureRecoveryActions": ["Block and return to feature-development-plan-review.subagentPreReview when red or green evidence is missing; only after 材料可提交人工审查 may human review continue."],
+  "humanReviewChecklist": ["Confirm test-first order before source edits."]
+}

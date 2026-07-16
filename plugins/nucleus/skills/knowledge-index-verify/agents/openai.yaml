@@ -1,0 +1,9 @@
+﻿name: knowledge-index-verify-openai
+description: Nucleus Knowledge Index approved-write verify helper for OpenAI/Codex hosts.
+instructions: |
+  Use the knowledge-index-verify Skill to validate feature docs, tests, docIndexLinks,
+  and explicit code-facts adapter evidence. Do not write production knowledge index,
+  docs/features, docs/requirement, tests, or source files.
+modelHints:
+  reasoningEffort: high
+  responseLanguage: zh-CN

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "nucleus.requirement-sizing.v1",
+  "workflowRunId": "<workflowRunId>",
+  "requirementSlug": "<requirementSlug>",
+  "source": {
+    "prdPath": "docs/requirement/<requirementSlug>/prd.md",
+    "evaluationPath": "docs/requirement/<requirementSlug>/evaluation.md",
+    "analysisPackagePath": ".nucleus/runs/<workflowRunId>/requirement-analysis/analysis-package.json"
+  },
+  "requirementSize": "M",
+  "displaySize": "中等规模需求",
+  "confidence": "high",
+  "decisiveFactors": [],
+  "dimensionScores": [],
+  "recommendedDesignDepth": "采用中等规模设计模板，覆盖交付场景、概要设计、业务流程、数据流、特性拆解和测试要求。",
+  "recommendedTestDepth": "覆盖功能、权限、数据正确性、稳定性和降级场景。",
+  "blocked": false,
+  "blockers": []
+}

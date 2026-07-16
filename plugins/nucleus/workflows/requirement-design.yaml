@@ -1,0 +1,225 @@
+id: requirement-design
+version: v1
+description: >
+  声明已接纳需求的需求设计 task/todo 编排 artifact graph。该文件是 contract-only workflow，
+  不实现 workflow runner，也不声明宿主命令可自动完成方案选择、评审或需求分解。
+requiredMode:
+  - pms-driven
+  - standalone-assistant
+requiredInputs:
+  - workflowRunId
+  - workspace.repoRoot
+  - acceptedRequirementAnalysisOrPrd
+  - acceptanceState
+artifacts:
+  - id: context
+    kind: context
+    path: .nucleus/context/<workflowRunId>.json
+    required: true
+  - id: accepted-requirement-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-design/accepted-requirement-evidence.json
+    required: true
+  - id: task-list-json
+    kind: requirement-design-task-list
+    path: .nucleus/runs/<workflowRunId>/requirement-design/tasks.json
+    required: true
+  - id: task-list-md
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-design/tasks.md
+    required: true
+  - id: design-size-evidence
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/requirement-design/design-size-evidence.json
+    description: 需求尺寸读取、设计模板选择和设计规模复核证据；优先读取 evaluation.md 的“需求尺寸”，只在方案选定后复核设计深度。
+    required: true
+  - id: solution-design-evidence
+    kind: requirement-solution-candidate
+    path: .nucleus/runs/<workflowRunId>/requirement-solution-design/solution-candidates.json
+    required: false
+  - id: decomposition-evidence
+    kind: requirement-decomposition-candidate
+    path: .nucleus/runs/<workflowRunId>/requirement-decomposition/decomposition-candidate.json
+    required: false
+  - id: multi-review-evidence
+    kind: multi-review-report
+    path: .nucleus/runs/<workflowRunId>/multi-review/*/multi-review-report.json
+    required: false
+  - id: blockers
+    kind: blockers
+    path: .nucleus/runs/<workflowRunId>/blockers.json
+    required: false
+  - id: formal-design
+    kind: requirement-design
+    path: docs/requirement/<requirementSlug>/design.md
+    required: false
+  - id: finalize-gate
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/requirement-design/finalize-gate.json
+    required: false
+  - id: result-package
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/result.json
+    required: true
+steps:
+  - id: context-validation
+    skill: nucleus-context-validate
+    gate: blocking
+    commandPolicy: &contractOnly
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-design/context-validation-gate.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - git merge
+        - gh pr merge
+        - glab mr merge
+        - release
+        - rm -rf
+    reads: [context]
+    writes: []
+  - id: accepted-requirement-read
+    skill: requirement-design
+    gate: blocking
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-design/accepted-requirement-evidence.json
+    reads: [context, acceptedRequirementAnalysisOrPrd]
+    writes: [accepted-requirement-evidence]
+  - id: task-list-build
+    skill: requirement-design
+    gate: human-review
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-design/tasks.json
+    reads: [accepted-requirement-evidence]
+    writes: [task-list-json, task-list-md]
+  - id: design-size-classification
+    skill: requirement-design
+    gate: human-review
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-design/design-size-evidence.json
+    reads: [accepted-requirement-evidence, task-list-json]
+    writes: [design-size-evidence]
+  - id: solution-design
+    skill: requirement-solution-design
+    gate: human-review
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-solution-design/solution-candidates.json
+    reads: [task-list-json, design-size-evidence]
+    writes: [solution-design-evidence, blockers]
+  - id: solution-design-review
+    skill: multi-review
+    gate: human-review
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/multi-review/solution-design/multi-review-report.json
+    reads: [solution-design-evidence]
+    writes: [multi-review-evidence, blockers]
+  - id: requirement-decomposition
+    skill: requirement-decomposition
+    gate: human-review
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-decomposition/decomposition-candidate.json
+    reads: [task-list-json, solution-design-evidence, multi-review-evidence]
+    writes: [decomposition-evidence, blockers]
+  - id: decomposition-review
+    skill: multi-review
+    gate: blocking
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/multi-review/requirement-decomposition/multi-review-report.json
+    reads: [decomposition-evidence]
+    writes: [multi-review-evidence, blockers]
+  - id: formal-design-finalize
+    skill: requirement-design
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: false
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/requirement-design/finalize-gate.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git push
+        - git commit
+        - git merge
+        - gh pr merge
+        - glab mr merge
+        - release
+        - rm -rf
+    reads: [task-list-json, design-size-evidence, solution-design-evidence, decomposition-evidence, multi-review-evidence]
+    writes: [formal-design, finalize-gate]
+  - id: result-package
+    skill: result-package-build
+    gate: blocking
+    commandPolicy:
+      <<: *contractOnly
+      reportPath: .nucleus/runs/<workflowRunId>/result.json
+    reads: [task-list-json, design-size-evidence, solution-design-evidence, decomposition-evidence, multi-review-evidence, finalize-gate, blockers]
+    writes: [result-package]
+manualApprovalPoints:
+  - id: solution-option-selection
+    afterStep: solution-design
+    required: true
+    reason: "方案候选必须按需求尺寸在对话中呈现并由人明确选择；XS 不伪造候选，XL 只确认探索方向，推荐不是授权。"
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: solution-design
+      reviewId: solution-option-selection
+      reviewedArtifacts: [solution-design-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/solution-option-selection/multi-review-report.json
+  - id: implementation-solution-review
+    afterStep: solution-design-review
+    required: true
+    reason: "需求实现方案必须按需求尺寸完成轻量复核；需要人工评审、架构风险评审或 discovery / spike 评审前，先完成对应 subagentPreReview 并确认材料可提交人工审查，之后才可进入需求分解。"
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: solution-design
+      reviewId: implementation-solution
+      reviewedArtifacts: [solution-design-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/solution-design/multi-review-report.json
+  - id: product-sub-requirements-review
+    afterStep: requirement-decomposition
+    required: true
+    reason: "产品子需求必须按需求尺寸完成评审、复核或非跨产品跳过事实；L 必须覆盖跨域协作和架构风险，XL 停在拆分 / spike 评审。"
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: requirement-decomposition
+      reviewId: product-sub-requirements
+      reviewedArtifacts: [decomposition-evidence, multi-review-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/requirement-decomposition/multi-review-report.json
+  - id: feature-decomposition-plan-review
+    afterStep: requirement-decomposition
+    required: true
+    reason: "特性拆解必须按需求尺寸完成复核或评审；XS/S 可压缩，M/L 必须完整四段式，XL 只到能力域和拆分计划。"
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: requirement-decomposition
+      reviewId: feature-decomposition-plan
+      reviewedArtifacts: [decomposition-evidence, multi-review-evidence]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/requirement-decomposition/multi-review-report.json

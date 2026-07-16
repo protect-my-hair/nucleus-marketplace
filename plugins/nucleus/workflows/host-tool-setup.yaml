@@ -1,0 +1,412 @@
+id: host-tool-setup
+version: v1
+description: >
+  声明宿主工具设置 workflow 契约。该 workflow 独立于目标仓库初始化，
+  负责宿主工具 inspect、plan、approval、安装引导报告、verify、rollback 和 result。
+requiredMode:
+  - standalone-assistant
+  - pms-driven
+requiredInputs:
+  - targetRepoPath
+  - workflowRunId
+hostScopes:
+  - host-tool-install:gitnexus
+  - host-tool-install:serena
+  - host-tool-install:context7
+  - host-mcp-config:codex:gitnexus
+  - host-mcp-config:claude:gitnexus
+  - host-mcp-config:codex:serena
+  - host-mcp-config:claude:serena
+  - host-mcp-config:codex:context7
+  - host-mcp-config:claude:context7
+  - host-tool-activate:serena
+  - host-tool-index:gitnexus
+  - host-tool-verify
+artifacts:
+  - id: host-tool-inspect-report
+    displayName: 宿主工具只读检查报告
+    displaySummary: 检查 PATH、Codex / Claude Code 配置标记和目标仓库证据目录，不写用户级配置。
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/host-tool-setup/inspect-report.json
+    required: true
+  - id: host-tool-plan
+    displayName: 宿主工具设置计划
+    displaySummary: 列出每个 host scope 的引导报告、verify、rollback 和 planHash。
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/host-tool-setup/host-tool-plan.json
+    required: true
+  - id: host-tool-plan-summary
+    displayName: 宿主工具计划摘要
+    displaySummary: 面向 host-tool-plan-review.subagentPreReview 和后续人工审查的计划摘要；材料可提交人工审查前，计划已生成不代表工具已安装。
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/host-tool-setup/host-tool-plan.md
+    required: true
+  - id: host-tool-approval
+    displayName: 宿主工具审批检查项
+    displaySummary: 校验审批事实、approvedScopes 和 planHash 是否匹配当前计划。
+    kind: human-approval
+    path: .nucleus/runs/<workflowRunId>/host-tool-setup/approval-gate.json
+    required: false
+  - id: host-tool-install-report
+    displayName: 宿主工具安装报告
+    displaySummary: 安装或设置 GitNexus、Serena、Context7 的 guidance-only report；脚本不执行安装，AI 按 reference 引导用户。
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/host-tool-setup/install-<tool>-report.json
+    required: false
+  - id: host-mcp-config-report
+    displayName: 宿主 MCP 配置报告
+    displaySummary: Codex / Claude MCP 配置 guidance-only report；脚本不写用户级配置，AI 按 reference 引导用户。
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/host-tool-setup/mcp-<host>-<tool>-report.json
+    required: false
+  - id: host-tool-activate-report
+    displayName: 宿主工具激活报告
+    displaySummary: Serena 激活 guidance-only report；脚本不执行激活，AI 按 reference 引导用户。
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/host-tool-setup/activate-serena-report.json
+    required: false
+  - id: host-tool-index-report
+    displayName: 宿主工具索引报告
+    displaySummary: GitNexus 索引 guidance-only report；脚本不建立索引，AI 按 reference 引导用户。
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/host-tool-setup/index-gitnexus-report.json
+    required: false
+  - id: host-tool-verify-report
+    displayName: 宿主工具验证报告
+    displaySummary: 真实只读验证 GitNexus、Serena、Context7、MCP 证据；缺证据时 blocked。
+    kind: quality-gate
+    path: .nucleus/runs/<workflowRunId>/host-tool-setup/verify-report.json
+    required: false
+  - id: host-tool-rollback-report
+    displayName: 宿主工具回滚报告
+    displaySummary: 回滚 guidance-only report；脚本不修改宿主配置。
+    kind: run-artifact
+    path: .nucleus/runs/<workflowRunId>/host-tool-setup/rollback-report.json
+    required: false
+  - id: host-tool-result
+    displayName: 宿主工具运行结果
+    displaySummary: 汇总 host-tool-setup 状态、planHash、缺失工具、报告路径和下一步动作。
+    kind: result-package
+    path: .nucleus/runs/<workflowRunId>/host-tool-setup/result.json
+    required: true
+steps:
+  - id: inspect-host-tools
+    displayName: 检查宿主工具
+    displaySummary: 只读检查 PATH 和 Codex / Claude Code 配置标记。
+    nextActionText: 检查后运行 plan 生成 planHash 和审批范围。
+    skill: host-tool-inspect
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/inspect-report.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - targetRepoPath
+    writes:
+      - host-tool-inspect-report
+  - id: build-host-tool-plan
+    displayName: 生成宿主工具计划
+    displaySummary: 生成 host-tool-plan.json、host-tool-plan.md 和 planHash，并指向安装 reference。
+    nextActionText: 读取安装会话和安装依据；先按 host-tool-plan-review.subagentPreReview 预审并确认材料可提交人工审查，再继续发起安装确认、执行和 verify。
+    skill: host-tool-plan
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/host-tool-plan.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - host-tool-inspect-report
+    writes:
+      - host-tool-plan
+      - host-tool-plan-summary
+  - id: approve-host-tool-plan
+    displayName: 校验宿主工具审批
+    displaySummary: 校验审批事实是否包含匹配 planHash 和精确 approvedScopes。
+    nextActionText: 确认通过后，只能在确认范围内生成引导报告或执行只读验证。
+    skill: host-tool-approval
+    gate: human-review
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/approval-gate.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - host-tool-plan
+    writes:
+      - host-tool-approval
+  - id: install-gitnexus
+    displayName: 安装 GitNexus
+    displaySummary: 确认门控引导报告；脚本不执行安装，AI 按 reference 引导用户。
+    nextActionText: 当前 agent 读取安装依据；先按 host-tool-plan-review.subagentPreReview 预审安装方式、配置位置和验证步骤，材料可提交人工审查后，再请求用户确认并执行。
+    skill: host-tool-install-gitnexus
+    gate: blocking
+    commandPolicy: &hostWritePolicy
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: false
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/install-gitnexus-report.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+        - npm install
+        - pip install
+        - codex mcp add
+        - claude mcp add
+    reads:
+      - host-tool-plan
+      - host-tool-approval
+    writes:
+      - host-tool-install-report
+  - id: install-serena
+    displayName: 安装 Serena
+    displaySummary: 确认门控引导报告；脚本不执行安装，AI 按 reference 引导用户。
+    nextActionText: 当前 agent 读取安装依据；先按 host-tool-plan-review.subagentPreReview 预审 uv、Serena 安装、初始化和 MCP 配置方式，材料可提交人工审查后，再请求用户确认并执行。
+    skill: host-tool-install-serena
+    gate: blocking
+    commandPolicy:
+      <<: *hostWritePolicy
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/install-serena-report.json
+    reads:
+      - host-tool-plan
+      - host-tool-approval
+    writes:
+      - host-tool-install-report
+  - id: install-context7
+    displayName: 安装或设置 Context7
+    displaySummary: 确认门控引导报告；脚本不执行安装，AI 按 reference 引导用户。
+    nextActionText: 当前 agent 读取安装依据；先按 host-tool-plan-review.subagentPreReview 预审 Context7 使用 CLI + Skills 还是 MCP，材料可提交人工审查后，再请求用户确认并执行。
+    skill: host-tool-install-context7
+    gate: blocking
+    commandPolicy:
+      <<: *hostWritePolicy
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/install-context7-report.json
+    reads:
+      - host-tool-plan
+      - host-tool-approval
+    writes:
+      - host-tool-install-report
+  - id: configure-codex-gitnexus-mcp
+    displayName: 配置 Codex GitNexus MCP
+    displaySummary: 确认门控引导报告；脚本不写用户级 Codex 配置。
+    nextActionText: 当前 agent 读取安装依据；先按 host-tool-plan-review.subagentPreReview 预审是否写 Codex MCP 配置，材料可提交人工审查后，再请求用户确认并执行。
+    skill: host-mcp-config-codex-gitnexus
+    gate: blocking
+    commandPolicy:
+      <<: *hostWritePolicy
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/mcp-codex-gitnexus-report.json
+    reads:
+      - host-tool-plan
+      - host-tool-approval
+    writes:
+      - host-mcp-config-report
+  - id: configure-claude-gitnexus-mcp
+    displayName: 配置 Claude GitNexus MCP
+    displaySummary: 确认门控引导报告；脚本不写用户级 Claude 配置。
+    nextActionText: 当前 agent 读取安装依据；先按 host-tool-plan-review.subagentPreReview 预审是否写 Claude Code GitNexus MCP 配置，材料可提交人工审查后，再请求用户确认并执行。
+    skill: host-mcp-config-claude-gitnexus
+    gate: blocking
+    commandPolicy:
+      <<: *hostWritePolicy
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/mcp-claude-gitnexus-report.json
+    reads:
+      - host-tool-plan
+      - host-tool-approval
+    writes:
+      - host-mcp-config-report
+  - id: configure-codex-serena-mcp
+    displayName: 配置 Codex Serena MCP
+    displaySummary: 确认门控引导报告；脚本不写用户级 Codex 配置。
+    nextActionText: 当前 agent 读取安装依据；先按 host-tool-plan-review.subagentPreReview 预审是否写 Codex Serena MCP 配置，材料可提交人工审查后，再请求用户确认并执行。
+    skill: host-mcp-config-codex-serena
+    gate: blocking
+    commandPolicy:
+      <<: *hostWritePolicy
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/mcp-codex-serena-report.json
+    reads:
+      - host-tool-plan
+      - host-tool-approval
+    writes:
+      - host-mcp-config-report
+  - id: configure-claude-serena-mcp
+    displayName: 配置 Claude Serena MCP
+    displaySummary: 确认门控引导报告；脚本不写用户级 Claude 配置。
+    nextActionText: 当前 agent 读取安装依据；先按 host-tool-plan-review.subagentPreReview 预审是否写 Claude Code MCP 配置，材料可提交人工审查后，再请求用户确认并执行。
+    skill: host-mcp-config-claude-serena
+    gate: blocking
+    commandPolicy:
+      <<: *hostWritePolicy
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/mcp-claude-serena-report.json
+    reads:
+      - host-tool-plan
+      - host-tool-approval
+    writes:
+      - host-mcp-config-report
+  - id: configure-codex-context7-mcp
+    displayName: 配置 Codex Context7 MCP
+    displaySummary: 确认门控引导报告；脚本不写用户级 Codex 配置。
+    nextActionText: 当前 agent 读取安装依据；先按 host-tool-plan-review.subagentPreReview 预审 Context7 使用 CLI + Skills 还是 MCP，材料可提交人工审查后，再请求用户确认并执行。
+    skill: host-mcp-config-codex-context7
+    gate: blocking
+    commandPolicy:
+      <<: *hostWritePolicy
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/mcp-codex-context7-report.json
+    reads:
+      - host-tool-plan
+      - host-tool-approval
+    writes:
+      - host-mcp-config-report
+  - id: configure-claude-context7-mcp
+    displayName: 配置 Claude Context7 MCP
+    displaySummary: 确认门控引导报告；脚本不写用户级 Claude 配置。
+    nextActionText: 当前 agent 读取安装依据；先按 host-tool-plan-review.subagentPreReview 预审是否写 Claude Code Context7 MCP 配置，材料可提交人工审查后，再请求用户确认并执行。
+    skill: host-mcp-config-claude-context7
+    gate: blocking
+    commandPolicy:
+      <<: *hostWritePolicy
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/mcp-claude-context7-report.json
+    reads:
+      - host-tool-plan
+      - host-tool-approval
+    writes:
+      - host-mcp-config-report
+  - id: activate-serena
+    displayName: 激活 Serena 项目
+    displaySummary: 确认门控引导报告；脚本不执行 Serena 项目激活。
+    nextActionText: 当前 agent 读取安装依据；先按 host-tool-plan-review.subagentPreReview 预审 Serena 项目激活方式，材料可提交人工审查后，再请求用户确认并执行。
+    skill: host-tool-activate-serena
+    gate: blocking
+    commandPolicy:
+      <<: *hostWritePolicy
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/activate-serena-report.json
+    reads:
+      - host-tool-plan
+      - host-tool-approval
+    writes:
+      - host-tool-activate-report
+  - id: index-gitnexus
+    displayName: 建立 GitNexus 索引
+    displaySummary: 确认门控引导报告；脚本不建立 GitNexus 索引。
+    nextActionText: 当前 agent 读取安装依据；先按 host-tool-plan-review.subagentPreReview 预审 GitNexus 索引命令和目标仓库，材料可提交人工审查后，再请求用户确认并执行。
+    skill: host-tool-index-gitnexus
+    gate: blocking
+    commandPolicy:
+      <<: *hostWritePolicy
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/index-gitnexus-report.json
+    reads:
+      - host-tool-plan
+      - host-tool-approval
+    writes:
+      - host-tool-index-report
+  - id: verify-host-tools
+    displayName: 验证宿主工具
+    displaySummary: 真实只读验证 GitNexus、Serena、Context7、MCP 证据。
+    nextActionText: 缺少真实证据时进入安装引导；通过后可作为后续 workflow 的宿主工具证据。
+    skill: host-tool-verify
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/verify-report.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - host-tool-plan
+    writes:
+      - host-tool-verify-report
+  - id: rollback-host-tools
+    displayName: 回滚宿主工具动作
+    displaySummary: 确认门控引导报告；脚本不修改宿主配置。
+    nextActionText: 读取安装依据和现有报告；先按 host-tool-plan-review.subagentPreReview 预审回滚依据、影响范围和恢复路径，材料可提交人工审查后，再请求用户确认是否需要人工回滚。
+    skill: host-tool-rollback
+    gate: blocking
+    commandPolicy:
+      <<: *hostWritePolicy
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/rollback-report.json
+    reads:
+      - host-tool-plan
+      - host-tool-approval
+    writes:
+      - host-tool-rollback-report
+  - id: build-host-tool-result
+    displayName: 生成宿主工具运行结果
+    displaySummary: 汇总 planHash、缺失工具、报告路径和下一步动作。
+    nextActionText: 如果仍缺工具，当前 agent 不得结束回复；先按 host-tool-plan-review.subagentPreReview 预审并确认材料可提交人工审查，再继续安装确认、执行和 verify。
+    skill: host-tool-result-build
+    gate: blocking
+    commandPolicy:
+      command: null
+      cwd: "{workspace.cwd}"
+      readOnly: true
+      timeoutSeconds: 30
+      envAllowlist: []
+      reportPath: .nucleus/runs/<workflowRunId>/host-tool-setup/result.json
+      blocking: true
+      allowlist: []
+      denylist:
+        - git commit
+        - git push
+        - rm -rf
+    reads:
+      - host-tool-inspect-report
+      - host-tool-plan
+      - host-tool-plan-summary
+      - host-tool-approval
+      - host-tool-install-report
+      - host-mcp-config-report
+      - host-tool-activate-report
+      - host-tool-index-report
+      - host-tool-verify-report
+      - host-tool-rollback-report
+    writes:
+      - host-tool-result
+manualApprovalPoints:
+  - id: host-tool-plan-review
+    afterStep: build-host-tool-plan
+    required: true
+    subagentPreReview:
+      required: true
+      skill: multi-review
+      reviewerProfile: high-analysis-independent-reviewer
+      promptTemplate: skills/multi-review/references/subagent-review-prompt.md
+      reviewDomain: setup-plan
+      reviewId: host-tool-plan
+      reviewedArtifacts: [host-tool-plan, host-tool-plan-summary, host-tool-inspect-report]
+      reviewReportPath: .nucleus/runs/<workflowRunId>/multi-review/host-tool-plan/multi-review-report.json

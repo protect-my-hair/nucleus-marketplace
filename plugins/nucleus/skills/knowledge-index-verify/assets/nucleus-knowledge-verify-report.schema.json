@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nucleus.local/schemas/nucleus-knowledge-verify-report.schema.json",
+  "title": "Nucleus Knowledge Verify Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "workflowRunId",
+    "generatedAt",
+    "featureScan",
+    "frontmatterGate",
+    "linkGate",
+    "testAttributionGate",
+    "codeFactsEvidenceGate",
+    "candidateIndex",
+    "indexDiff",
+    "dirtyState",
+    "blockers",
+    "qualityGates",
+    "decision"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "nucleus.knowledge-verify-report.v1"
+    },
+    "workflowRunId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(s|ra|rd|fd|tge|dr|dc)-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$"
+    },
+    "generatedAt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "featureScan": {
+      "type": "object"
+    },
+    "frontmatterGate": {
+      "$ref": "#/$defs/gate"
+    },
+    "linkGate": {
+      "$ref": "#/$defs/gate"
+    },
+    "testAttributionGate": {
+      "$ref": "#/$defs/gate"
+    },
+    "codeFactsEvidenceGate": {
+      "$ref": "#/$defs/gate"
+    },
+    "candidateIndex": {
+      "type": "object",
+      "required": [
+        "path",
+        "candidateOnly"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^\\.nucleus/runs/[A-Za-z0-9._-]+/knowledge/candidate-knowledge-index\\.json$"
+        },
+        "candidateOnly": {
+          "const": true
+        }
+      }
+    },
+    "indexDiff": {
+      "type": "object",
+      "required": [
+        "status",
+        "path",
+        "productionIndexPath"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "matched",
+            "missing-production-index",
+            "changed",
+            "dirty-production-index"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^\\.nucleus/runs/[A-Za-z0-9._-]+/knowledge/index-diff\\.md$"
+        },
+        "productionIndexPath": {
+          "const": "docs/knowledge-index.json"
+        }
+      }
+    },
+    "dirtyState": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "clean",
+            "candidate-only",
+            "blocked"
+          ]
+        },
+        "dirtyPaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "blockers": {
+      "type": "array"
+    },
+    "qualityGates": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "$ref": "#/$defs/gate"
+      }
+    },
+    "decision": {
+      "type": "object",
+      "required": [
+        "status",
+        "humanReviewRequired",
+        "nextActions"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "NEEDS_HUMAN_REVIEW",
+            "FAILED_BLOCKED"
+          ]
+        },
+        "humanReviewRequired": {
+          "type": "boolean"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "gate": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "name",
+        "status",
+        "blocking"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "blocked",
+            "pending"
+          ]
+        },
+        "blocking": {
+          "type": "boolean"
+        },
+        "reportPath": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
